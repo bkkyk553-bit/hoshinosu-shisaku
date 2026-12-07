@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>ホシノス 試作版</title>
+<style>
+:root{--bg:#0B1030;--bg2:#141B45;--gold:#F2C14E;--red:#E8443A;--ink:#F6F1E4;--sub:#9AA3CC;--line:#2A3470}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif}
+#app{max-width:440px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))}
+#hud{display:flex;align-items:flex-end;gap:8px}
+#hud .num{font-size:40px;font-weight:900;line-height:.9;letter-spacing:-.04em;transform:skewX(-8deg)}
+#hud .num small{font-size:14px;margin-left:2px}
+#hud .gen{background:var(--red);color:#fff;font-weight:900;padding:1px 8px;transform:skewX(-8deg);font-size:12px}
+#hud .right{margin-left:auto;text-align:right;font-size:12px;color:var(--sub);line-height:1.5}
+#hud .right b{color:var(--gold);font-size:15px}
+#gearbtn{background:none;border:1px solid var(--line);color:var(--sub);font-size:16px;padding:4px 8px;border-radius:4px}
+#slots{display:flex;gap:4px;margin:6px 0 4px}
+#slots div{flex:1;text-align:center;font-size:12px;font-weight:800;padding:3px 0;transform:skewX(-8deg);background:var(--bg2);color:var(--sub);border:1px solid var(--line)}
+#slots div.now{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+#slots div.done{opacity:.4}
+#ticker{font-size:12px;color:var(--ink);background:var(--bg2);border-left:4px solid var(--red);padding:5px 8px;min-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ticker small{color:var(--sub)}
+#stage{position:relative;flex:1;min-height:170px;margin-top:6px;border:2px solid var(--gold);overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,95% 100%,0 100%)}
+#hill{width:100%;height:100%;display:block;touch-action:none}
+#bubble{position:absolute;left:8px;top:8px;max-width:78%;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;padding:6px 10px;transform:skewX(-5deg);pointer-events:none;line-height:1.45}
+#bubble:empty{display:none}
+#tag{position:absolute;right:8px;bottom:12px;font-size:11px;text-align:right;line-height:1.6;pointer-events:none}
+#tag b{background:var(--gold);color:var(--bg);padding:1px 6px;display:inline-block;transform:skewX(-8deg)}
+#info{font-size:12px;color:var(--sub);margin:6px 2px 4px;min-height:17px}
+#info b{color:var(--gold)}
+#panel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#panel .wide{grid-column:1/3}
+.btn{font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-left:5px solid var(--gold);padding:10px 10px;text-align:left;line-height:1.3;min-height:46px}
+.btn small{display:block;font-weight:500;font-size:11px;color:var(--sub)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.35}
+.btn.pri{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.btn.pri small{color:#5a4a10}
+.btn.red{border-left-color:var(--red)}
+.btn.sub{border-left-color:var(--line);color:var(--sub);min-height:36px;padding:6px 10px;font-size:12px}
+#ov{position:fixed;inset:0;background:rgba(5,8,28,.86);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#ov.dark{background:rgba(3,5,18,.97)}
+.sheet{width:100%;max-width:420px;max-height:96dvh;overflow:auto;background:var(--bg);border:2px solid var(--gold);padding:14px;clip-path:polygon(0 0,100% 0,100% 97%,95% 100%,0 100%)}
+#ov.dark .sheet{border-color:var(--line)}
+.sheet h3{margin:0 0 8px;font-size:17px;font-weight:900}
+.sheet h3 small{font-size:12px;color:var(--sub);font-weight:500;margin-left:6px}
+.sheet .body{font-size:14px;line-height:1.7;margin-bottom:10px}
+.sheet .body b{color:var(--gold)}
+.sheet .btns{display:grid;gap:6px;margin-top:10px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0;min-height:18px;line-height:1.5}
+.big{font-size:20px;font-weight:900;color:var(--gold);text-align:center;margin:8px 0;min-height:28px}
+#plots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:none;padding:6px}
+.plot{aspect-ratio:1;background:#3a2a1c;border:2px solid #6b4a2a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:32px}
+.plot.wet{background:#2a2433;border-color:#5a6aa8}
+.plot.p2{border-color:var(--gold)}
+#pond{position:relative;height:230px;background:linear-gradient(#16306a,#0a1a44);border:1px solid var(--line);overflow:hidden;touch-action:none}
+#float{position:absolute;left:50%;top:40%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--red);border:3px solid #fff;transition:top .15s}
+#shadow{position:absolute;left:50%;top:52%;width:90px;height:30px;margin-left:-45px;border-radius:50%;background:rgba(0,0,0,.45);display:none}
+#ptxt{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:900;font-size:16px}
+canvas.game{width:100%;display:block;touch-action:none;border:1px solid var(--line);background:#0e2418}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:14px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);padding:8px 10px;border-radius:20px}
+.chip.on{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.chip:disabled{opacity:.35}
+#pot{width:170px;height:170px;margin:10px auto;border-radius:50%;border:6px solid #7a6a55;background:radial-gradient(#5a3a22,#2a1a10);touch-action:none;display:flex;align-items:center;justify-content:center;font-size:30px;position:relative}
+#blines{min-height:92px;margin-top:6px}
+#blines div{font-size:15px;font-weight:700;padding:5px 8px;margin:4px 0;background:var(--bg2);border-left:4px solid var(--gold);animation:lin .18s ease-out}
+#blines div.res{font-size:18px;border-left-color:var(--red)}
+@keyframes lin{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.odds{font-size:14px;margin:4px 0}.odds b{font-size:22px;color:var(--gold)}.odds small{color:var(--sub);margin-left:4px}
+.foe{font-size:13px;color:var(--sub)}
+.bar{height:8px;background:var(--bg2);border:1px solid var(--line);margin:2px 0 6px}.bar i{display:block;height:100%}
+.row{display:flex;justify-content:space-between;font-size:13px}
+.gear{border:1px solid var(--line);padding:7px 9px;margin:5px 0;font-size:13px;line-height:1.5;background:var(--bg2)}
+.gear b{color:var(--gold)}
+.g0{border-left:5px solid #9AA3CC}.g1{border-left:5px solid #6ec6ff}.g2{border-left:5px solid var(--gold)}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;background:var(--bg2);border:1px solid var(--line)}.dots i.on{background:var(--gold)}.dots i.ex{background:var(--red)}
+.gal{display:flex;gap:4px;overflow-x:auto;margin:8px 0}.gal canvas{width:84px;height:84px;image-rendering:pixelated;background:var(--bg2);flex:none}
+#gate{height:70px;background:repeating-linear-gradient(90deg,#5a4428 0 14px,#3d2e1a 14px 18px);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:900;touch-action:none}
+input.name{font:inherit;font-size:20px;width:100%;padding:8px;background:var(--bg2);color:var(--ink);border:1px solid var(--gold);-webkit-user-select:text;user-select:text}
+.spark{position:fixed;width:6px;height:6px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:60}
+.flash{position:fixed;inset:0;background:#fff;pointer-events:none;z-index:70}
+textarea{width:100%;height:180px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);font-size:12px;-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud"></div>
+  <div id="slots"></div>
+  <div id="ticker"></div>
+  <div id="stage"><canvas id="hill"></canvas><div id="bubble"></div><div id="tag"></div></div>
+  <div id="info"></div>
+  <div id="panel"></div>
+</div>
+<div id="ov"></div>
+<script>
+'use strict';
+const VER='試作v10-1';
+const T=location.search.includes('autotest');
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const wait=ms=>T?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+const LIN={earth:{n:'土',h:28,s:62,l:66,place:'畑'},water:{n:'水',h:204,s:62,l:68,place:'水辺'},forest:{n:'森',h:112,s:42,l:66,place:'森'}};
+const AX=['earth','water','forest'];
+const STN={pow:'力',def:'守り',spd:'速さ',luk:'運'};
+const STAGE_N=['幼竜','若竜','翼竜','猛竜','星竜','天竜','古竜'];
+const MARK_N=['星','月','ハート','ひし形'], HORN_N=['まっすぐなツノ','そり返ったツノ','枝分かれのツノ'], EYE_N=['まるい目','たれ目','つり目'];
+const NAMES=['ポポ','ルカ','ミド','コハク','ソラ','ナギ','ツムギ','ハル','リク','モカ','シズク','アオ','ユズ','クロ','ヒスイ','テン'];
+const OWNERS=['みお','ケン','さくら','タク','ゆい','レン','はる','ジロー','あかり','ソウタ','まな','リョウ'];
+const NEED=[0,250,650];
+
+/* ---------- 保存 ---------- */
+const SAVE='hoshinosu_v10';
+let S;
+function newState(){return{v:1,phase:'title',gen:1,day:1,slot:0,hands:6,shards:30,mats:{earth:0,water:0,forest:0},
+  plots:[0,1,2,3,4,5].map(()=>({s:0,w:false})),d:null,egg:null,bag:[],parcels:[],line:[],heir:[],deep:0,seat:null,hall:[],
+  today:newToday(),checked:-1,peddler:null,cheer:0,seen:{},opt:{snd:true,vib:true},rec:{fish:0},
+  log:{start:Date.now(),days:0,ms:0,dayMs:[],wish:{win:0,lose:0,tame:0},runs:0,fights:{w:0,l:0},push:{none:0,hit:0,crit:0,dbl:0},seat:{w:0,l:0},games:{farm:0,fish:0,bug:0,meal:0,pet:0,auto:0},gens:[]}}}
+function newToday(){return{hands:0,pets:0,fed:[false,false],wish:false,cards:3,trial:0,trialWon:false,ms:0,event:false,ped:[false,false,false]}}
+let NOSAVE=false;
+function save(){if(!T&&!NOSAVE)try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){S=null;if(!T)try{const j=localStorage.getItem(SAVE);if(j)S=JSON.parse(j)}catch(e){}if(!S||S.v!==1)S=newState()}
+
+/* ---------- 音・振動・返事(小1/中2/大3) ---------- */
+const AC=window.AudioContext||window.webkitAudioContext;let ac;
+function tone(f,d=.1,type='triangle',v=.12,when=0){if(T||!S.opt.snd||!AC)return;try{ac=ac||new AC();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;const t=ac.currentTime+when;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const SC=[262,294,330,392,440,523,587,659,784,880,1047];
+const snd={tap:()=>tone(660,.05,'square',.04),note:i=>tone(SC[Math.min(i,10)],.16),chord:()=>[523,659,784].forEach(f=>tone(f,.6,'triangle',.09)),
+  mid:()=>{tone(784,.12);tone(1047,.22,'triangle',.1,.08)},big:()=>{tone(196,.5,'sawtooth',.06);[523,659,784,1047].forEach((f,i)=>tone(f,.8,'triangle',.1,.1+i*.07))},
+  bell:()=>{tone(1568,1,'sine',.12);tone(2093,1,'sine',.06,.05)},low:()=>tone(150,.3,'sine',.14),lose:()=>{tone(247,.3,'sine',.08);tone(196,.5,'sine',.08,.2)},plop:()=>tone(170,.14,'sine',.18),purr:()=>[0,.12,.24,.36].forEach(w=>tone(90,.1,'sine',.16,w))};
+function vib(p){if(!T&&S.opt.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function anim(e,kf,o){if(!T&&e&&e.animate)try{return e.animate(kf,o)}catch(x){}}
+function sparks(e,n){if(T)return;const r=(e||$('#stage')).getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<n;i++){const s=document.createElement('div');s.className='spark';s.style.left=cx+'px';s.style.top=cy+'px';document.body.appendChild(s);
+    const a=Math.random()*6.28,d=R(40,130);const an=anim(s,[{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`,opacity:0}],{duration:R(350,650),easing:'ease-out'});
+    if(an)an.onfinish=()=>s.remove();else s.remove()}}
+function fx(lv,e){if(T)return;
+  if(lv===1){anim(e,[{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:90});vib(10)}
+  if(lv===2){const a=e||$('#stage');anim(a,[{transform:'translate(4px,0)'},{transform:'translate(-4px,2px)'},{transform:'translate(3px,-2px)'},{transform:'none'}],{duration:150});sparks(a,8);snd.mid();vib(20)}
+  if(lv===3){const f=document.createElement('div');f.className='flash';document.body.appendChild(f);const an=anim(f,[{opacity:.9},{opacity:0}],{duration:260});if(an)an.onfinish=()=>f.remove();else f.remove();
+    anim($('#app'),[{transform:'translate(8px,0)'},{transform:'translate(-8px,4px)'},{transform:'translate(6px,-4px)'},{transform:'translate(-4px,2px)'},{transform:'none'}],{duration:300});sparks(e||$('#stage'),22);snd.big();vib([40,60,15,40,15])}}
+
+/* ---------- 重ねる画面 ---------- */
+function ov(html,cls=''){const o=$('#ov');o.className=cls;o.innerHTML='<div class="sheet">'+html+'</div>';o.style.display='flex';return o.firstChild}
+function ovClose(){const o=$('#ov');o.style.display='none';o.innerHTML=''}
+function ask(title,body,btns,cls){return new Promise(res=>{
+  if(T){const ok=btns.map((b,i)=>b.dis?-1:i).filter(i=>i>=0);return res(pick(ok))}
+  const s=ov(`<h3>${title}</h3><div class="body">${body}</div><div class="btns"></div>`,cls);
+  btns.forEach((b,i)=>{const e=document.createElement('button');e.className='btn '+(b.c||'');e.innerHTML=b.t||b;if(b.dis)e.disabled=true;e.onclick=()=>{snd.tap();ovClose();res(i)};s.querySelector('.btns').appendChild(e)})})}
+const tell=(t,b,btn='つぎへ',cls)=>ask(t,b,[{t:btn,c:'pri'}],cls);
+
+/* ---------- 竜 ---------- */
+function newCore(){return{seed:RI(1,99999),hue:RI(-15,15),eye:RI(0,2),mark:RI(0,3),horn:RI(0,2)}}
+function newDragon(core){return{id:Date.now()+''+RI(0,999),name:'',core,egg:true,stage:0,S:{earth:0,water:0,forest:0},main:null,sub:null,bond:0,miss:0,tame:0,edge:0,rare:false,
+  gear:{horn:null,neck:null,tail:null},marks:[],crowns:0,ext:0,titles:[],forms:[],born:0}}
+function totalS(d){return d.S.earth+d.S.water+d.S.forest}
+function setLineage(d){const a=AX.slice().sort((x,y)=>d.S[y]-d.S[x]);d.main=a[0];d.sub=(d.stage>=2&&d.S[a[1]]>=d.S[a[0]]*.5)?a[1]:null}
+function formName(d,st=d.stage){return LIN[d.main||'earth'].n+'の'+STAGE_N[st]}
+function baseStats(d){const m=1+.25*Math.min(d.stage,6)+.04*d.tame;
+  return{pow:(10+d.S.earth*.09)*m,def:(10+d.S.water*.10+d.S.earth*.02)*m,spd:(10+d.S.forest*.10)*m,luk:(10+d.bond*.5+d.marks.length*8)*m}}
+const EFF=[{n:'猛る',u:'pow',d:'def'},{n:'堅い',u:'def',d:'spd'},{n:'疾い',u:'spd',d:'pow'},{n:'幸の',u:'luk',d:'pow'},{n:'重い',u:'pow',d:'spd'},{n:'静かな',u:'def',d:'luk'},{n:'軽い',u:'spd',d:'def'},{n:'祈りの',u:'luk',d:'spd'}];
+const SLOT_N={horn:'ツノ飾り',neck:'首飾り',tail:'尾飾り'}, GRADE_N=['並','希','星'];
+function gearVal(g){return Math.round(g.val*(1+.03*(g.heir||0)))}
+function stats(d){const b=baseStats(d),bt=b.pow+b.def+b.spd+b.luk,add={pow:0,def:0,spd:0,luk:0},mul={pow:1,def:1,spd:1,luk:1};let sum=0;
+  for(const k in d.gear){const g=d.gear[k];if(!g)continue;add[g.stat]+=gearVal(g);sum+=gearVal(g);if(g.eff!=null){mul[EFF[g.eff].u]+=.2;mul[EFF[g.eff].d]-=.1}}
+  const cap=bt*.25,sc=sum>cap?cap/sum:1,o={};let tot=0;for(const k in b){o[k]=b[k]*mul[k]+add[k]*sc;tot+=o[k]}o.total=tot;o.capped=sc<1;return o}
+function makeGear(floor,grade){if(grade==null){const r=Math.random(),ps=Math.min(.25,.02*floor),pk=Math.min(.5,.12+.05*floor);grade=r<ps?2:r<ps+pk?1:0}
+  const slot=pick(['horn','neck','tail']),stat=pick(['pow','def','spd','luk']);
+  const g={id:RI(1,1e9),slot,grade,stat,val:Math.round((4+floor*3)*(1+grade*.6)*R(.8,1.2)),eff:null,heir:0,from:''};
+  if(grade===2||(grade===1&&Math.random()<.5))g.eff=RI(0,7);
+  g.name=(g.eff!=null?EFF[g.eff].n:pick(['石の','潮の','若葉の','月の','暁の']))+SLOT_N[slot];return g}
+function gearText(g){let s=`<b>${g.name}</b>(${GRADE_N[g.grade]}) ${STN[g.stat]}+${gearVal(g)}`;if(g.eff!=null)s+=`<br>${STN[EFF[g.eff].u]}+20%・${STN[EFF[g.eff].d]}−10%`;if(g.from)s+=`<br><small>形見:${g.from}(${g.heir}代)</small>`;return s}
+function gearPrice(g){return[8,20,45][g.grade]+Math.round(g.val/3)}
+
+/* ---------- 竜の絵(仮の絵。本番はAIが描く) ---------- */
+const hsl=(h,s,l)=>`hsl(${(h+360)%360} ${clamp(s,0,100)}% ${clamp(l,0,100)}%)`;
+function paintDragon(g,d,st,blink){
+  const lin=LIN[d.main||'earth'],sub=LIN[d.sub||d.main||'earth'],hue=lin.h+d.core.hue,li=lin.l-st*2.5;
+  const C={body:hsl(hue,lin.s,li),belly:hsl(hue,lin.s*.7,li+17),dark:hsl(hue,lin.s,li-24),wing:hsl(sub.h+d.core.hue,sub.s,sub.l-14),cream:d.rare||st>=6?'#F2C14E':'#F6F1E4',ink:'#1B2440'};
+  const e=d.edge||0,k=[.62,.7,.8,.88,.95,1,1.04][st],gy=61,leg=st>=2?6*k:2.5*k;
+  const brx=(d.main==='earth'?14:12.5)*k,bry=(st<2?11:9.5)*k,bx=30,by=gy-leg-bry;
+  const el=(x,y,rx,ry,rot=0)=>{g.beginPath();g.ellipse(x,y,rx,ry,rot,0,6.3);g.fill()};
+  const tri=(a,b,c,d2,e2,f)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d2);g.lineTo(e2,f);g.closePath();g.fill()};
+  // しっぽ
+  const tl=(8+st*2.3)*k,tx=bx-brx-tl+2,ty=by-(1+d.core.seed%5)*k;
+  g.strokeStyle=C.body;g.lineCap='round';g.lineWidth=5*k;g.beginPath();g.moveTo(bx-brx+3,by+3);g.quadraticCurveTo(bx-brx-tl*.5,by+7*k,tx,ty);g.stroke();
+  g.fillStyle=C.dark;
+  if(d.main==='earth')g.fillRect(tx-3*k,ty-3*k,5.5*k,5.5*k);else if(d.main==='water')tri(tx+1,ty,tx-6*k,ty-5*k,tx-5*k,ty+4*k);else{g.fillStyle=C.wing;el(tx-2*k,ty-2*k,5*k,2.6*k,-.8)}
+  // つばさ
+  if(st>=2){const ws=(6+(st-2)*4.6)*k*(1+e*.4),wx=bx-1,wy=by-bry+3;g.fillStyle=C.wing;
+    if(d.main==='earth'){g.beginPath();g.moveTo(wx,wy);g.lineTo(wx-ws*.9,wy-ws*1.15);g.lineTo(wx-ws*.55,wy-ws*.4);g.lineTo(wx-ws*1.25,wy-ws*.45);g.lineTo(wx-ws*.5,wy+2);g.closePath();g.fill()}
+    else if(d.main==='water'){g.beginPath();g.moveTo(wx,wy);g.quadraticCurveTo(wx-ws*.1,wy-ws*1.4,wx-ws,wy-ws*1.05);g.lineTo(wx-ws*.7,wy-ws*.55);g.lineTo(wx-ws*1.15,wy-ws*.25);g.lineTo(wx-ws*.4,wy+2);g.closePath();g.fill()}
+    else{el(wx-ws*.5,wy-ws*.6,ws*.8,ws*.38,.9);g.strokeStyle=C.dark;g.lineWidth=1;g.beginPath();g.moveTo(wx,wy);g.lineTo(wx-ws*.95,wy-ws*1.1);g.stroke()}}
+  // あし
+  g.fillStyle=C.dark;g.fillRect(bx-brx*.6,gy-leg-1,4*k,leg+1);g.fillRect(bx+brx*.3,gy-leg-1,4*k,leg+1);
+  // 背のとげ
+  if(st>=3){g.fillStyle=C.dark;const n=st>=5?5:4,h=(2.5+e*2.5+(st-3))*k;for(let i=0;i<n;i++){const a=-2.5+i*.42,x=bx+Math.cos(a)*brx,y=by+Math.sin(a)*bry;tri(x-2*k,y+1,x+2*k,y+1,x-.5,y-h)}}
+  // からだ
+  g.fillStyle=C.body;el(bx,by,brx,bry);g.fillStyle=C.belly;el(bx+1.5,by+bry*.4,brx*.68,bry*.5);
+  // 首と頭
+  let hx,hy,hr;
+  if(st<2){hr=9.5*k*(st===0?1.1:1);hx=bx+brx*.5;hy=by-bry*.8}
+  else{hr=7.2*k;const nl=(5+st*1.3)*k;hx=bx+brx*.72+nl*.45;hy=by-bry*.55-nl;g.strokeStyle=C.body;g.lineWidth=6.5*k;g.beginPath();g.moveTo(bx+brx*.55,by-bry*.35);g.lineTo(hx-1,hy+2);g.stroke()}
+  // ツノ(芯)
+  if(st>=1){const hl=(2.5+st*1.5)*k*(1+e*.5),ox=hx-hr*.35,oy=hy-hr*.75;g.strokeStyle=C.cream;g.lineWidth=Math.max(1.6,2*k);g.beginPath();
+    if(d.core.horn===0){g.moveTo(ox,oy);g.lineTo(ox-hl*.7,oy-hl)}
+    else if(d.core.horn===1){g.moveTo(ox,oy);g.quadraticCurveTo(ox-hl,oy-hl*.4,ox-hl*.1,oy-hl*1.15)}
+    else{g.moveTo(ox,oy);g.lineTo(ox-hl*.5,oy-hl);g.moveTo(ox-hl*.25,oy-hl*.5);g.lineTo(ox+hl*.35,oy-hl*.9)}
+    g.stroke()}
+  g.fillStyle=C.body;el(hx,hy,hr,hr);
+  if(st>=2){el(hx+hr*.8,hy+hr*.3,hr*.72,hr*.5);g.fillStyle=C.ink;g.fillRect(Math.round(hx+hr*1.2),Math.round(hy+hr*.15),1,1)}
+  else{g.fillStyle='rgba(240,120,120,.55)';el(hx+hr*.05,hy+hr*.45,hr*.22,hr*.16)}
+  if(st>=6){g.fillStyle=C.cream;tri(hx+hr*.5,hy+hr*.7,hx+hr*1.1,hy+hr*.7,hx+hr*.7,hy+hr*1.7)}
+  // 目(芯)
+  const ex=hx+hr*.35,ey=hy-hr*.1,er=st<2?2.3*k:1.6*k;g.fillStyle=C.ink;g.strokeStyle=C.ink;g.lineWidth=1.2;
+  if(blink){g.beginPath();g.moveTo(ex-er,ey);g.lineTo(ex+er,ey);g.stroke()}
+  else{if(d.core.eye===2)el(ex,ey,er*1.15,er*.7,-.25);else el(ex,ey,er,er);
+    g.fillStyle='#fff';g.fillRect(Math.round(ex),Math.round(ey-er*.6),1,1);g.beginPath();
+    if(d.core.eye===1){g.moveTo(ex-er*1.3,ey-er*1.3);g.lineTo(ex+er*1.3,ey-er*.5)}if(d.core.eye===2){g.moveTo(ex-er*1.4,ey-er*.6);g.lineTo(ex+er*1.2,ey-er*1.5)}g.stroke()}
+  // 印(芯)
+  const mx=bx-3,my=by-1.5,ms=3.2*k;g.fillStyle=C.cream;
+  if(d.core.mark===0){tri(mx,my-ms,mx-ms*.9,my+ms*.7,mx+ms*.9,my+ms*.7);tri(mx,my+ms*1.1,mx-ms*.9,my-ms*.5,mx+ms*.9,my-ms*.5)}
+  else if(d.core.mark===1){el(mx,my,ms,ms);g.fillStyle=C.body;el(mx+ms*.5,my-ms*.2,ms*.85,ms*.85)}
+  else if(d.core.mark===2){el(mx-ms*.45,my-ms*.2,ms*.55,ms*.55);el(mx+ms*.45,my-ms*.2,ms*.55,ms*.55);tri(mx-ms*.95,my,mx+ms*.95,my,mx,my+ms)}
+  else{g.beginPath();g.moveTo(mx,my-ms);g.lineTo(mx+ms*.8,my);g.lineTo(mx,my+ms);g.lineTo(mx-ms*.8,my);g.closePath();g.fill()}
+}
+const sprCache=new Map();
+function sprite(d,st,blink,sil){const key=[d.id,st,d.main,d.sub,d.edge,d.rare,blink?1:0,sil?1:0].join('|');let c=sprCache.get(key);if(c)return c;
+  c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');if(!g)return c;paintDragon(g,d,st,blink);
+  try{const im=g.getImageData(0,0,64,64),p=im.data,src=new Uint8ClampedArray(p);const A=(x,y)=>x<0||y<0||x>63||y>63?0:src[(y*64+x)*4+3];
+    for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4;
+      if(src[i+3]>110){p[i+3]=255;if(sil){p[i]=232;p[i+1]=236;p[i+2]=250}}
+      else if(A(x-1,y)>110||A(x+1,y)>110||A(x,y-1)>110||A(x,y+1)>110){p[i]=27;p[i+1]=36;p[i+2]=64;p[i+3]=255;if(sil){p[i]=p[i+1]=p[i+2]=255}}
+      else p[i+3]=0}
+    g.putImageData(im,0,0)}catch(e){}
+  if(sprCache.size>80)sprCache.clear();sprCache.set(key,c);return c}
+function portrait(cv,d,st){cv.width=cv.height=64;const g=cv.getContext('2d');if(g)g.drawImage(sprite(d,st==null?d.stage:st,false,false),0,0)}
+
+/* ---------- 丘の画面 ---------- */
+const scene={lean:0,leanT:0,closed:0,hop:0,px:null,onTap:null,onHold:null,shake:0,rect:null,stars:[...Array(40)].map(()=>[Math.random(),Math.random()*.6,Math.random()])};
+const DPR=Math.min(2,window.devicePixelRatio||1);
+function drawEgg(g,cx,gy,sz,d,t){const w=sz*.36,h=sz*.46,wob=scene.shake>t?Math.sin(t/28)*.12:Math.sin(t/900)*.02;
+  g.save();g.translate(cx,gy);g.rotate(wob);g.fillStyle='#F6F1E4';g.beginPath();g.ellipse(0,-h,w,h,0,0,6.3);g.fill();g.save();g.clip();
+  const tot=totalS(d)||1;let y=-h*2;AX.forEach(a=>{const hh=d.S[a]/tot*h*2;if(d.S[a]>0){g.fillStyle=hsl(LIN[a].h,LIN[a].s,LIN[a].l);g.globalAlpha=.75;g.fillRect(-w,y,w*2,hh)}y+=hh});g.globalAlpha=1;g.restore();
+  g.strokeStyle='#1B2440';g.lineWidth=3;g.beginPath();g.ellipse(0,-h,w,h,0,0,6.3);g.stroke();
+  const cr=scene.cracks||0;g.lineWidth=2.5;for(let i=0;i<cr;i++){g.beginPath();const x0=(-.5+i*.5)*w;g.moveTo(x0,-h*1.6);g.lineTo(x0+w*.2,-h*1.25);g.lineTo(x0-w*.12,-h*.95);g.lineTo(x0+w*.15,-h*.6);g.stroke()}
+  if(S.gen>1){g.fillStyle='#F2C14E';g.font=`${sz*.14}px sans-serif`;g.textAlign='center';g.fillText(['★','☾','♥','◆'][d.core.mark],0,-h*.25)}
+  g.restore()}
+function loop(t){if(!T)requestAnimationFrame(loop);const c=$('#hill'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+  if(c.width!==Math.round(w*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}const g=c.getContext('2d');if(!g)return;g.setTransform(DPR,0,0,DPR,0,0);g.imageSmoothingEnabled=false;
+  const sl=S.phase==='day'?S.slot:0,sky=[['#f6c6a8','#8fb7e8'],['#6fb1f0','#bfe3ff'],['#070B24','#1B2560']][sl],gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,sky[0]);gr.addColorStop(1,sky[1]);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  if(sl===2){g.fillStyle='#fff';scene.stars.forEach(s=>{g.globalAlpha=.4+.6*Math.abs(Math.sin(t/1200+s[2]*9));g.fillRect(s[0]*w,s[1]*h,2,2)});g.globalAlpha=1}
+  const gy=h*.86;g.fillStyle=sl===2?'#22335c':'#6fae6a';g.beginPath();g.ellipse(w/2,h*1.22,w*.95,h*.5,0,0,6.3);g.fill();
+  const d=S.d;if(!d)return;const sz=Math.min(w*.66,h*.8),cx=w/2;
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(cx,gy,sz*.3,sz*.05,0,0,6.3);g.fill();
+  if(d.egg){drawEgg(g,cx,gy,sz,d,t);scene.rect={x:cx-sz*.4,y:gy-sz,w:sz*.8,h:sz};return}
+  scene.lean+=(scene.leanT-scene.lean)*.06;const blink=scene.closed>t||(t%4700<120),sy=1+.02*Math.sin(t/3200*6.283),px=Math.max(2,Math.floor(sz/64)),dw=64*px;
+  let hop=0;if(scene.hop>t)hop=-Math.abs(Math.sin((scene.hop-t)/110))*sz*.08;
+  if(d.stage>=4){const ag=g.createRadialGradient(cx,gy-dw*.45,4,cx,gy-dw*.45,dw*.6);ag.addColorStop(0,hsl(LIN[d.main].h,80,70).replace(')',' / .45)'));ag.addColorStop(1,'transparent');g.fillStyle=ag;g.fillRect(cx-dw,gy-dw*1.2,dw*2,dw*1.5)}
+  g.save();g.translate(cx,gy+hop);g.rotate(scene.lean);g.scale(1,sy);g.drawImage(sprite(d,d.stage,blink,false),-dw/2,-dw*61/64,dw,dw);g.restore();
+  scene.rect={x:cx-dw/2,y:gy-dw,w:dw,h:dw}}
+function bindHill(){const c=$('#hill');let st=null;
+  const pos=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width}};
+  const inD=p=>scene.rect&&p.x>scene.rect.x&&p.x<scene.rect.x+scene.rect.w&&p.y>scene.rect.y&&p.y<scene.rect.y+scene.rect.h;
+  c.onpointerdown=e=>{const p=pos(e);st={x:p.x,dir:0,rev:0,acc:0,t:performance.now(),on:inD(p)};try{c.setPointerCapture(e.pointerId)}catch(x){}
+    if(scene.onTap&&st.on){scene.onTap();}if(scene.onHold&&st.on)scene.onHold(true)};
+  c.onpointermove=e=>{if(!st)return;const p=pos(e);scene.leanT=clamp((p.x-p.w/2)/p.w,-.5,.5)*.18;
+    if(S.phase==='day'&&!S.d.egg&&inD(p)){const dx=p.x-st.x;st.x=p.x;if(Math.abs(dx)>.5){const dir=dx>0?1:-1;st.acc+=Math.abs(dx);if(dir!==st.dir){if(st.acc>14){st.rev++;vib(6)}st.dir=dir;st.acc=0}
+      if(st.rev>=4){st.rev=0;petDone()}}}};
+  c.onpointerup=c.onpointercancel=()=>{if(scene.onHold&&st&&st.on)scene.onHold(false);st=null;scene.leanT=0}}
+function petDone(){const d=S.d,t=performance.now();scene.closed=t+1600;snd.purr();vib([8,80,8,80,8,80,8]);
+  if(S.today.pets<3){S.today.pets++;d.bond+=2;S.log.games.pet++;say(pick([`${d.name}は、目をほそめた`,'のどを、ごろごろ鳴らしている','もっと、という顔']));info(`絆 +2(今日 ${S.today.pets}/3)`)}else say('きもちよさそうに眠そう');save()}
+function say(s){$('#bubble').style.display=s?'block':'none';$('#bubble').textContent=s||''}
+function info(s){$('#info').innerHTML=s||''}
+
+/* ---------- ひろばの帯(用意した出来事) ---------- */
+let tickI=0,tickCur=null;
+function tickNext(){if(S.phase!=='day')return;const n=pick(NAMES),o=pick(OWNERS);
+  tickCur={t:pick([`${o}さんの${n}が 星の座についた`,`${o}さんの丘で 古竜が生まれた`,`${o}さんが「星」の星具を見つけた`,`${o}さんの${n}が 5回目の変化をとげた`,`${o}さんの${n}が 花道を飾った`,`${o}さんの丘で 卵がかえった`]),done:false};
+  $('#ticker').innerHTML=`${tickCur.t} <small>タップでお祝い</small>`}
+function bindTicker(){$('#ticker').onclick=()=>{if(!tickCur||tickCur.done)return;tickCur.done=true;S.cheer++;snd.note(5+S.cheer%4);fx(1,$('#ticker'));sparks($('#ticker'),5);$('#ticker').innerHTML=`${tickCur.t} <small>おめでとう を送った</small>`};if(!T)setInterval(tickNext,4000)}
+
+/* ---------- 手の骨格①:なぞる(畑) ---------- */
+function farm(tut){return new Promise(res=>{
+  if(T){const P=S.plots;let did=false;for(let k=0;k<3&&S.hands>0;k++){const ripe=P.filter(p=>p.s===2),emp=P.filter(p=>p.s===0),dry=P.filter(p=>p.s===1&&!p.w);
+      if(ripe.length){ripe.forEach(p=>{S.mats.earth+=p.w?2:1;p.s=0;p.w=false});}else if(emp.length)emp.forEach(p=>p.s=1);else if(dry.length)dry.forEach(p=>p.w=true);else break;stroke(1);did=true}return res(did)}
+  function stroke(){S.hands--;S.today.hands++;S.d.S.earth+=10;S.log.games.farm++}
+  let cur=null;
+  const draw=msg=>{const s=ov(`<h3>畑<small>手数 のこり${S.hands}</small></h3><div class="hint">指を離さずになぞる。空いた畑=種まき/芽=水やり/実り=収穫。ひと筆で手数1</div>
+    <div id="plots">${S.plots.map((p,i)=>`<div class="plot p${p.s}${p.w?' wet':''}" data-i="${i}">${['','🌱','🥕'][p.s]}</div>`).join('')}</div><div class="big" id="fmsg">${msg||''}</div>
+    <div class="btns"><button class="btn" id="fb">${tut?'つぎへ':'もどる'}</button></div>`);
+    s.querySelector('#fb').onclick=()=>{ovClose();res(true)};if(tut&&!msg)s.querySelector('#fb').disabled=true;
+    const box=s.querySelector('#plots');
+    const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);const pl=t&&t.closest&&t.closest('.plot');if(!pl||!cur)return;const i=+pl.dataset.i,p=S.plots[i];if(cur.seen.has(i))return;
+      const kind=p.s===2?'h':p.s===0?'p':(!p.w?'w':null);if(!kind)return;if(!cur.kind){if(S.hands<=0){$('#fmsg').textContent='手数がもうない';return}cur.kind=kind}if(kind!==cur.kind)return;cur.seen.add(i);
+      if(kind==='h'){S.mats.earth+=p.w?2:1;S.shards+=1;p.s=0;p.w=false;pl.textContent='';pl.className='plot p0'}else if(kind==='p'){p.s=1;pl.textContent='🌱';pl.className='plot p1'}else{p.w=true;pl.classList.add('wet')}
+      snd.note(cur.seen.size-1);if(kind==='p')snd.plop();fx(1,pl)};
+    box.onpointerdown=e=>{cur={kind:null,seen:new Set()};try{box.setPointerCapture(e.pointerId)}catch(x){}hit(e)};box.onpointermove=hit;
+    box.onpointerup=box.onpointercancel=()=>{if(!cur)return;const n=cur.seen.size,k=cur.kind;cur=null;if(!n)return;stroke();let m={h:`${n}つ 収穫`,p:`${n}つ 植えた`,w:`${n}つ 水やり(収穫が2倍)`}[k];
+      if(n===6){m='6つ、いっぺんに!';snd.chord();setTimeout(()=>fx(2,$('#plots')),30)}save();draw(m)}};
+  draw('')})}
+
+/* ---------- 手の骨格②:待って、離す(釣り) ---------- */
+function fish(tut){return new Promise(res=>{if(S.hands<2)return res(false);
+  const done=(kind)=>{S.hands-=2;S.today.hands+=2;S.d.S.water+=20;S.log.games.fish++;const cm=kind==='big'?RI(60,120):kind==='crit'?RI(30,60):kind==='ok'?RI(18,40):RI(8,17);
+    S.mats.water+=kind==='big'?3:kind==='crit'?2:1;S.shards+=kind==='big'?10:kind==='crit'?5:3;const rec=cm>S.rec.fish;if(rec)S.rec.fish=cm;return{cm,rec}};
+  if(T){done(pick(['big','crit','ok','small']));return res(true)}
+  let st='ready',tm=null,t0=0,waitBig=false,big=false,first=true,sy=0;
+  const s=ov(`<h3>釣り<small>手数2</small></h3><div class="hint" id="fh">水面を下に引いて、離すと投げる</div><div id="pond"><div id="shadow"></div><div id="float" style="display:none"></div><div id="ptxt"></div></div>
+    <div class="btns"><button class="chip" id="fw">じっくり待つ:最初の当たりを見送る(4割で大物の影)</button><button class="btn" id="fb">もどる</button></div>`);
+  const pond=$('#pond'),fl=$('#float'),tx=$('#ptxt');
+  $('#fw').onclick=()=>{if(st!=='ready')return;waitBig=!waitBig;$('#fw').classList.toggle('on',waitBig);snd.tap()};
+  $('#fb').onclick=()=>{clearTimeout(tm);ovClose();res(st==='end')};if(tut)$('#fb').disabled=true;
+  const arm=()=>{st='wait';tm=setTimeout(bite,R(1500,4000))};
+  const bite=()=>{st='bite';t0=performance.now();fl.style.top='48%';snd.plop();vib(30);
+    if(waitBig&&first){first=false;tx.textContent='…見送った';tm=setTimeout(()=>{fl.style.top='40%';if(Math.random()<.4){big=true;$('#shadow').style.display='block';tx.textContent='大きな影だ…';snd.low()}else tx.textContent='影は来ない。もう一度';arm()},800);st='pass';return}
+    tx.textContent='いま!';tm=setTimeout(()=>finish('small'),800)};
+  const finish=kind=>{clearTimeout(tm);st='end';if(big&&kind!=='small')kind='big';const r=done(kind);fl.style.top='20%';
+    tx.innerHTML={big:'大物だ!',crit:'会心の合わせ!',ok:'釣れた!',small:'小魚が釣れた'}[kind]+` ${r.cm}cm`+(r.rec?' <small>(新記録)</small>':'');
+    if(kind==='small'){snd.note(2);fx(1,fl)}else{setTimeout(()=>fx(kind==='big'?3:2,pond),80)}
+    $('#fh').textContent='';$('#fb').disabled=false;$('#fb').textContent=tut?'つぎへ':'もどる';$('#fb').classList.add('pri');save()};
+  pond.onpointerdown=e=>{sy=e.clientY;if(st==='wait'){clearTimeout(tm);tx.textContent='まだだよ';snd.tap();tm=setTimeout(()=>{tx.textContent='';arm()},500);st='early'}
+    else if(st==='bite'){const dt=performance.now()-t0;finish(Math.abs(dt-400)<=140?'crit':'ok')}};
+  pond.onpointerup=e=>{if(st==='ready'&&e.clientY-sy>18){fl.style.display='block';snd.plop();fx(1,fl);$('#fh').textContent='浮きが沈んだら、すぐタップ';$('#fw').disabled=true;arm()}}})}
+
+/* ---------- 手の骨格②:待って、離す(虫取り) ---------- */
+function bug(tut){return new Promise(res=>{if(S.hands<1)return res(false);
+  const done=n=>{S.hands--;S.today.hands++;S.d.S.forest+=10;S.mats.forest+=n;S.shards+=n*2;S.log.games.bug++};
+  if(T){done(RI(1,2));return res(true)}
+  const s=ov(`<h3>虫取り<small>手数1</small></h3><div class="hint" id="bh2">指を置いたまま、そっと寄せる。近づいたら離す</div><canvas class="game" id="bc" width="320" height="240"></canvas><div class="big" id="bm"></div>
+    <div class="btns"><button class="btn" id="bb">もどる</button></div>`);
+  const c=$('#bc'),g=c.getContext('2d');let b={x:R(80,240),y:R(60,180),a:R(0,6),al:0},p=null,last=null,second=false,end=false,raf,sw=null;
+  $('#bb').onclick=()=>{end=true;cancelAnimationFrame(raf);ovClose();res(false)};if(tut)$('#bb').disabled=true;
+  const pos=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*320,y:(e.clientY-r.top)/r.height*240}};
+  const fin=(n,msg,lv)=>{end=true;done(n);$('#bm').textContent=msg;if(lv)fx(lv,c);else snd.note(2);$('#bb').onclick=()=>{cancelAnimationFrame(raf);ovClose();res(true)};$('#bb').disabled=false;$('#bb').textContent=tut?'つぎへ':'もどる';$('#bb').classList.add('pri');save()};
+  const flee=()=>{if(second)return fin(1,'逃げられた…でも、木の実を見つけた',0);second=true;b={x:R(60,260),y:R(50,190),a:R(0,6),al:0};$('#bm').textContent='葉の下に、もう1匹';snd.tap()};
+  c.onpointerdown=e=>{if(end)return;p=pos(e);last={...p,t:performance.now()};try{c.setPointerCapture(e.pointerId)}catch(x){}};
+  c.onpointermove=e=>{if(!p||end)return;const q=pos(e),now=performance.now(),dt=Math.max(1,now-last.t),v=Math.hypot(q.x-last.x,q.y-last.y)/dt*1000;last={...q,t:now};p=q;
+    const dist=Math.hypot(q.x-b.x,q.y-b.y);if(v>128&&dist<110){b.al+=dt/450;if(b.al>1){p=null;flee()}}else b.al=Math.max(0,b.al-dt/900)};
+  c.onpointerup=()=>{if(!p||end)return;const dist=Math.hypot(p.x-b.x,p.y-b.y);sw={x:p.x,y:p.y,t:performance.now()};p=null;
+    if(dist<16)fin(2,'ど真ん中! 2匹ぶんの獲物',2);else if(dist<44)fin(1,'つかまえた!',2);else flee()};
+  (function draw(t){if(!$('#bc'))return;raf=requestAnimationFrame(draw);g.fillStyle='#0e2418';g.fillRect(0,0,320,240);g.fillStyle='#1c4a2c';for(let i=0;i<9;i++){g.beginPath();g.ellipse(20+i*37,30+(i*53)%190,26,12,i,0,6.3);g.fill()}
+    if(!end){b.a+=R(-.2,.2);b.x=clamp(b.x+Math.cos(b.a)*.5,20,300);b.y=clamp(b.y+Math.sin(b.a)*.5,20,220)}
+    const jx=b.al>.2?Math.sin(t/20)*3*b.al:0;g.fillStyle=b.al>.5?'#E8443A':'#F2C14E';g.beginPath();g.ellipse(b.x+jx,b.y,7,5,0,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(b.x+jx-4,b.y-5,5,3,-.5,0,6.3);g.ellipse(b.x+jx+4,b.y-5,5,3,.5,0,6.3);g.fill();
+    if(p){g.strokeStyle='#F6F1E4';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,30,0,6.3);g.stroke()}
+    if(sw&&t-sw.t<260){g.strokeStyle='#F2C14E';g.lineWidth=4;g.beginPath();g.arc(sw.x,sw.y,30+(t-sw.t)/8,0,6.3);g.stroke()}})(0)})}
+
+/* ---------- 手の骨格①:なぞる(ごはん) ---------- */
+function meal(){return new Promise(res=>{const d=S.d,put=[];
+  const eat=()=>{S.today.fed[S.slot]=true;S.log.games.meal++;let fav=false;put.forEach(a=>{S.mats[a]--;d.S[a]+=20;if(a===d.main)fav=true});d.bond+=put.length?3:1;return fav};
+  if(T){AX.forEach(a=>{if(S.mats[a]>0&&put.length<3)put.push(a)});eat();return res(true)}
+  const EM={earth:'🥕',water:'🐟',forest:'🌰'},left=a=>S.mats[a]-put.filter(x=>x===a).length;
+  const s=ov(`<h3>ごはん<small>1コマに1回・手数0</small></h3><div class="hint">素材を3つまで選ぶ。食べた素材の系統が育つ(1つ+20)</div><div class="chips" id="mc"></div>
+    <div id="pot"></div><div class="hint" id="mh">素材を入れたら、鍋を円く2周なぞる</div><div class="big" id="mm"></div><div class="btns"><button class="btn" id="mb">もどる</button></div>`);
+  const chips=()=>{$('#mc').innerHTML=AX.map(a=>`<button class="chip" data-a="${a}" ${left(a)<=0||put.length>=3?'disabled':''}>${EM[a]} ${LIN[a].n} ×${left(a)}</button>`).join('');
+    $('#mc').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{put.push(c.dataset.a);snd.note(put.length*2);fx(1,$('#pot'));$('#pot').textContent=put.map(a=>EM[a]).join('');chips()})};chips();
+  $('#mb').onclick=()=>{ovClose();res(false)};
+  const pot=$('#pot');let la=null,acc=0,fin=false;
+  const ang=e=>{const r=pot.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
+  pot.onpointerdown=e=>{la=ang(e);try{pot.setPointerCapture(e.pointerId)}catch(x){}};
+  pot.onpointermove=e=>{if(la==null||fin)return;const a=ang(e);let da=a-la;if(da>3.14)da-=6.283;if(da<-3.14)da+=6.283;la=a;acc+=Math.abs(da);pot.style.transform=`rotate(${acc*20}deg)`;if(Math.floor(acc/1.05)!==Math.floor((acc-Math.abs(da))/1.05)){snd.note(Math.floor(acc/1.05)%8);vib(8)}
+    if(acc>=12.566){fin=true;pot.style.transform='';const fav=eat();const nm=put.length?(put.map(a=>LIN[a].n).filter((v,i,x)=>x.indexOf(v)===i).join('と')+'の星鍋'):'星しずくのおかゆ';
+      $('#mm').textContent=nm+(fav?' — 好物だ!':'');fx(2,pot);if(fav)scene.hop=performance.now()+900;$('#mh').textContent=put.length?'':'素材がない日は、おかゆ(絆が少し上がる)';$('#mb').textContent='ごちそうさま';$('#mb').classList.add('pri');$('#mb').onclick=()=>{ovClose();res(true)};$('#mc').innerHTML='';save()}};
+  pot.onpointerup=()=>la=null})}
+
+/* ---------- 手の骨格③:長押しして、離す ---------- */
+function holdRelease(el2,ms,onProg){return new Promise(res=>{if(T)return res();let t0=0,raf;
+  const tick=()=>{const p=clamp((performance.now()-t0)/ms,0,1);onProg&&onProg(p);if(t0)raf=requestAnimationFrame(tick)};
+  el2.onpointerdown=e=>{t0=performance.now();vib(10);try{el2.setPointerCapture(e.pointerId)}catch(x){}tick()};
+  el2.onpointerup=el2.onpointercancel=()=>{if(!t0)return;const ok=performance.now()-t0>=ms;t0=0;cancelAnimationFrame(raf);if(ok){el2.onpointerdown=el2.onpointerup=null;res()}else onProg&&onProg(0)}})}
+
+/* ---------- 戦い:3行で、3行目まで分からない ---------- */
+const L1={none:'向かい合う。にらみ合い',hit:'ひと押しが決まった。先手!',crit:'ど真ん中のひと押し。完ぺきな先手!'};
+const L2={pow:{w:['畑で育った力が、押し勝つ','土を踏みしめ、正面から押しこむ','重い一撃が、相手をゆらす'],l:['力くらべは、五分のまま','押しこむが、相手は動かない','一撃は、空を切った']},
+  def:{w:['水辺で鍛えた守りが、はじき返す','うろこが、相手の牙を通さない','じっと耐えて、相手が息切れする'],l:['守りを固めるが、押されていく','うろこの隙間に、一撃が入る','耐えるが、足が下がる']},
+  spd:{w:['森で育った速さが、かわす','木々を抜けた足で、背後をとる','ひらりとかわし、すれ違いに一撃'],l:['速さで回りこむが、読まれている','かわしきれず、かすめる','足がもつれた']},
+  luk:{w:['絆が、ひと呼吸ぶんの運を呼ぶ','星がまたたき、相手の足がすべる','なでてもらった背中が、あたたかい。踏んばる'],l:['星は、今夜はだまっている','運は、相手に転がった','あと半歩、届かない']}};
+function statFor(win){const s=stats(S.d),ks=['pow','def','spd','luk'];if(!win)return ks.slice().sort((a,b)=>s[a]-s[b])[0];let r=Math.random()*s.total;for(const k of ks){r-=s[k];if(r<=0)return k}return 'pow'}
+const fightP=(m,e,k=2)=>Math.pow(m,k)/(Math.pow(m,k)+Math.pow(e,k));
+function battle({title,foe,p,stat,canDouble,fast}){return new Promise(res=>{
+  const fin=(push,dbl)=>{const p2=Math.min(.95,p*(push==='crit'?1.25:push==='hit'?1.15:1)),win=Math.random()<p2;S.log.push[push]++;if(dbl)S.log.push.dbl++;S.log.fights[win?'w':'l']++;return{win,p2,dbl:dbl&&win,push}};
+  if(T){const r=fin(pick(['none','hit','hit','crit']),canDouble&&Math.random()<.2);return res(r)}
+  const s=ov(`<h3>${title}</h3><div class="foe">${foe}</div><div class="odds">勝ち目 <b id="odds">約${Math.round(p*10)}割</b><small id="oddp">(${Math.round(p*100)}%)</small></div>
+    <canvas id="ring" width="280" height="190" style="width:100%;touch-action:none"></canvas><div class="hint" id="rh">長押しして、輪が金の印に重なったら離す(+15%。ど真ん中は+25%)${canDouble?'<br>離さず2周目で合わせると、持ち帰り2倍':''}</div><div id="blines"></div><div class="btns"></div>`,'dark');
+  const c=$('#ring'),g=c.getContext('2d'),TG=36;let t0=0,done=false,raf,r=92,lap=1;
+  const draw=()=>{g.clearRect(0,0,280,190);g.lineWidth=14;g.strokeStyle='rgba(242,193,78,.28)';g.beginPath();g.arc(140,95,TG,0,6.3);g.stroke();g.lineWidth=3;g.strokeStyle='#F2C14E';g.beginPath();g.arc(140,95,TG,0,6.3);g.stroke();
+    g.lineWidth=4;g.strokeStyle=lap===2?'#E8443A':'#F6F1E4';g.beginPath();g.arc(140,95,Math.max(2,r),0,6.3);g.stroke();
+    const cv=sprite(S.d,S.d.stage,false,false);g.imageSmoothingEnabled=false;g.drawImage(cv,140-24,95-30,48,48)};
+  const step=()=>{if(done)return;const el=(performance.now()-t0)/1000;if(el<1.2){lap=1;r=92-82*(el/1.2)}else if(canDouble&&el<2.0){lap=2;r=92-82*((el-1.2)/.8)}else{return release(true)}draw();raf=requestAnimationFrame(step)};
+  const release=async(over)=>{if(done||!t0)return;done=true;cancelAnimationFrame(raf);const df=Math.abs(r-TG);let push='none';if(!over){if(lap===1)push=df<=4?'crit':df<=10?'hit':'none';else push=df<=3?'crit':df<=7?'hit':'none'}
+    const dbl=lap===2&&push!=='none',re=fin(push,dbl);$('#rh').textContent='';$('#odds').textContent=`約${Math.round(re.p2*10)}割`;$('#oddp').textContent=`(${Math.round(re.p2*100)}%)`;
+    const bl=$('#blines'),add=(tx,cl)=>{const e=document.createElement('div');e.textContent=tx;if(cl)e.className=cl;bl.appendChild(e);return e};const f=fast?.45:1;
+    fx(1,add(dbl?'粘りのひと押し。持ち帰り2倍の気配!':L1[push]));snd.note(push==='crit'?7:push==='hit'?5:2);await wait(600*f);
+    const k=stat||statFor(re.win);const e2=add(pick(L2[k][re.win?'w':'l']));fx(2,e2);await wait(700*f);await wait(400*f);
+    if(re.win){const e3=add(`${S.d.name}の勝ち!`,'res');await wait(80);fx(2,e3);snd.chord()}else{add(`今日は届かなかった。${STN[statFor(false)]}があと少し`,'res');snd.lose()}
+    const b=document.createElement('button');b.className='btn pri';b.textContent='つぎへ';b.onclick=()=>{ovClose();res(re)};s.querySelector('.btns').appendChild(b)};
+  draw();c.onpointerdown=e=>{if(done||t0)return;t0=performance.now();vib(10);try{c.setPointerCapture(e.pointerId)}catch(x){}step()};c.onpointerup=c.onpointercancel=()=>release(false)})}
+
+/* ---------- 星渡り ---------- */
+const FOES=['星くず虫','影のイタチ','岩の番兵','霧のクラゲ','古い風','欠けた月の獣','眠らない根','逆さの滝','金の目の鳥','名のない星'];
+const floorD=f=>22*Math.pow(1.3,f-1);
+async function starRun(){if(S.today.cards<1)return;S.today.cards--;S.log.runs++;let floor=Math.max(1,S.deep-2),got=[],n=0;const d=S.d;
+  while(true){const st=stats(d),D=floorD(floor),ps={earth:fightP(st.pow+st.luk*.15,D),water:fightP(st.def+st.luk*.15,D),forest:fightP(st.spd+st.luk*.15,D)};
+    const btns=AX.map(a=>({t:`${LIN[a].n}の道 <b>${Math.round(ps[a]*100)}%</b><small>${STN[{earth:'pow',water:'def',forest:'spd'}[a]]}で進む</small>`}));if(got.length)btns.push({t:`帰る<small>包み${got.length}つを持ち帰る</small>`,c:'pri'});
+    const a=await ask(`星渡り 地下${floor}階`,`相手:${FOES[(floor-1)%FOES.length]}<br>包み ${got.length}つ${got.length?'(負けると半分)':''}`,btns,'dark');
+    if(a===3)break;const ax=AX[a],r=await battle({title:`地下${floor}階`,foe:`${FOES[(floor-1)%FOES.length]} — ${LIN[ax].n}の道`,p:ps[ax],stat:{earth:'pow',water:'def',forest:'spd'}[ax],canDouble:true,fast:n>=3});n++;
+    if(r.win){for(let i=0;i<(r.dbl?2:1);i++)got.push({floor});S.shards+=3+floor;if(floor>S.deep)S.deep=floor;floor++;save()}
+    else{const keep=Math.max(1,Math.ceil(got.length/2));const lost=got.length-keep;got=got.slice(-keep);if(!got.length)got.push({floor:Math.max(1,floor-1)});
+      await tell('引き返す',lost>0?`包みを${lost}つ落とした。${got.length}つは持ち帰る。`:`包みを1つだけ、しっかりくわえて帰った。`,'丘へ帰る','dark');break}}
+  S.parcels.push(...got);save();if(got.length)await openParcels()}
+async function openParcels(){while(S.parcels.length){const pc=S.parcels.shift(),g=makeGear(pc.floor,pc.grade);
+    if(!T){const col=['#9AA3CC','#6ec6ff','#F2C14E'][g.grade];const s=ov(`<h3>包み<small>のこり${S.parcels.length+1}</small></h3><div id="pk" style="font-size:80px;text-align:center;padding:26px 0">🎁</div><div class="hint" style="text-align:center">タップして開ける</div>`,'dark');
+      await new Promise(r=>$('#pk').onclick=r);$('#pk').style.textShadow=`0 0 30px ${col},0 0 60px ${col}`;snd.note(4+g.grade*3);vib(15);await wait(500);await wait(300);if(g.grade===2){await wait(120);fx(3,$('#pk'))}else fx(2,$('#pk'))}
+    await compareCard(g)}save()}
+async function compareCard(g,price){const d=S.d,curG=d.gear[g.slot];let diff='';
+  if(curG){const a=stats(d).total;d.gear[g.slot]=g;const b=stats(d).total;d.gear[g.slot]=curG;diff=`いまの${SLOT_N[g.slot]}より 強さ <b>${b>=a?'+':''}${Math.round(b-a)}</b>`}else diff=`${SLOT_N[g.slot]}は、まだ着けていない`;
+  const a=await ask(GRADE_N[g.grade]+'の星具',`<div class="gear g${g.grade}">${gearText(g)}</div>${curG?`<div class="hint">いま:</div><div class="gear g${curG.grade}">${gearText(curG)}</div>`:''}<div>${diff}</div>`,
+    [{t:'着ける',c:'pri'},{t:`とっておく<small>持ちもの ${S.bag.length}/12</small>`,dis:S.bag.length>=12},{t:`星片にする<small>+${gearPrice(g)}</small>`}],'dark');
+  if(a===0){if(curG){if(S.bag.length<12)S.bag.push(curG);else S.shards+=gearPrice(curG)}d.gear[g.slot]=g}else if(a===1)S.bag.push(g);else S.shards+=gearPrice(g)}
+
+/* ---------- 願いの夜 ---------- */
+const eToday=()=>Math.min(1,S.today.hands/12*.8+Math.min(.2,S.today.pets*.07));
+const wishP=(miss,e)=>miss>=4?1:Math.min(.95,.10*(1+miss)*(.5+e));
+function est5(stage,miss,nights,skip){let ok=0;const N=500;for(let i=0;i<N;i++){let st=stage,m=miss;for(let n=skip?1:0;n<nights&&st<5;n++){if(Math.random()<wishP(m,n===0?eToday():.85)){st++;m=0}else m++}if(st>=5)ok++}return ok/N}
+const wari=p=>p<.05?'ほぼ届かない':p>.95?'ほぼ確実':`約${Math.round(p*10)}割`;
+const canWish=()=>{const d=S.d;return d.stage>=2&&d.stage<5&&!S.today.wish&&S.day!==14};
+async function wishNight(){if(!canWish())return;const d=S.d,e=eToday(),p=wishP(d.miss,e),nights=S.day<=13?14-S.day:1;
+  const a=await ask('願いの夜',`今日の過ごし方が、願いの重さになる。<br>今夜あたる見込み:<b>${wari(p)}</b>(${Math.round(p*100)}%)<br><div class="hint">今日の手数 ${S.today.hands}/12・なでた ${S.today.pets}回・外れつづき ${d.miss}回(重さ${1+d.miss}倍)<br>願いの夜は13日目まで(のこり${nights}晩)</div>`,
+    [{t:`願う<small>5回目の見込み ${wari(est5(d.stage,d.miss,nights,false))}</small>`,c:'pri'},{t:`ためる<small>5回目の見込み ${wari(est5(d.stage,d.miss,nights,true))}・姿がもっと尖り、強さ+4%</small>`,dis:d.tame>=5},{t:'あとで',c:'sub'}],'dark');
+  if(a===2)return;S.today.wish=true;
+  if(a===1){d.tame++;d.edge=Math.min(1,d.edge+.2);if(!d.rare&&Math.random()<.03*d.tame)d.rare=true;S.log.wish.tame++;snd.low();await tell('ためる',`願いを胸にしまった。<br>${d.name}の輪郭が、すこし鋭くなる。${d.rare?'<br><b>ツノと印が、金色に光りはじめた。</b>':''}`,'うん','dark');save();return}
+  const win=Math.random()<p;
+  if(!T){const s=ov(`<h3>願いの夜</h3><canvas id="wc" width="280" height="260" style="width:100%"></canvas><div class="big" id="wm"></div><div class="btns"></div>`,'dark');const g=$('#wc').getContext('2d');
+    for(let i=0;i<=30;i++){g.clearRect(0,0,280,260);g.strokeStyle='#E8443A';g.lineWidth=4;g.beginPath();g.moveTo(140,250);g.lineTo(140,250-i*7.6);g.stroke();if(i%5===0)snd.note(i/5);await wait(40)}
+    await wait(700);
+    if(win){snd.bell();await wait(350);fx(3,$('#wc'));$('#wm').textContent='願いが、届いた'}
+    else{for(let i=0;i<30;i++){g.fillStyle='#F2C14E';g.fillRect(R(60,220),R(20,250),3,3)}snd.lose();$('#wm').innerHTML=`願いは積もった。<br>次は重さ${2+d.miss}倍`}
+    await new Promise(r=>{const b=document.createElement('button');b.className='btn pri';b.textContent='つぎへ';b.onclick=()=>{ovClose();r()};s.querySelector('.btns').appendChild(b)})}
+  if(win){d.miss=0;S.log.wish.win++;await formChange(d.stage+1)}else{d.miss++;S.log.wish.lose++}save()}
+
+/* ---------- 形態変化:自分の指で色を入れる ---------- */
+async function formChange(st){const d=S.d,old=d.stage,oldMain=d.main;d.stage=st;setLineage(d);d.forms.push({stage:st,day:S.day,main:d.main});S.today.event=true;
+  if(T)return;
+  const s=ov(`<canvas id="fc" width="256" height="256" style="width:100%;image-rendering:pixelated;touch-action:none"></canvas><div class="hint" id="fh2" style="text-align:center">…</div><div class="big" id="fm"></div><div class="btns"></div>`,'dark');
+  const c=$('#fc'),g=c.getContext('2d');g.imageSmoothingEnabled=false;const sil=sprite(d,st,false,true),col=sprite(d,st,false,false);
+  const od={...d,stage:old,main:oldMain};const prev=sprite(od,old,false,false);
+  g.drawImage(prev,0,0,256,256);await wait(900);snd.low();await wait(500);
+  g.clearRect(0,0,256,256);g.drawImage(sil,0,0,256,256);fx(1,c);$('#fh2').textContent='長押しして、離す(色を入れる)';
+  await holdRelease(c,500,p=>{c.style.transform=`scale(${1+p*.04})`;if(p>0&&p<1)vib(5)});c.style.transform='';$('#fh2').textContent='';
+  for(let i=1;i<=15;i++){g.clearRect(0,0,256,256);g.drawImage(sil,0,0,256,256);g.save();g.beginPath();g.rect(0,0,256,256*i/15);g.clip();g.drawImage(col,0,0,256,256);g.restore();if(i%3===0)snd.note(i/3+3);await wait(40)}
+  await wait(120);fx(3,c);$('#fm').textContent=`${d.name}は ${formName(d)} になった`;
+  $('#fh2').textContent=pick([`${HORN_N[d.core.horn]}は、あの日のまま`,`${MARK_N[d.core.mark]}の印は、あの日のまま`,`${EYE_N[d.core.eye]}は、あの日のまま`])+(d.sub?`。${LIN[d.sub].n}の色が、つばさに混ざった`:'');
+  await new Promise(r=>{const b=document.createElement('button');b.className='btn pri';b.textContent='つぎへ';b.onclick=()=>{ovClose();r()};s.querySelector('.btns').appendChild(b)})}
+
+/* ---------- 星の座(相手は用意した竜) ---------- */
+const seatOpen=()=>S.gen>=2||S.day>=8;
+const seatName=()=>S.gen<=2?'若葉の座':'星の座';
+function seatInit(){const abs=S.gen*100+S.day;if(S.seat&&S.seat.abs===abs)return;const me=stats(S.d).total;
+  S.seat={abs,king:{name:pick(NAMES),owner:pick(OWNERS),power:me*R(.85,1.3),def:RI(0,4),npc:Math.random()<.3},mine:false,myDef:0,rival:RI(2,6),tried:0}}
+const kingP=()=>S.seat.king.power*(1-.03*S.seat.king.def);
+async function seatFight(){if(S.today.cards<1)return;seatInit();const k=S.seat.king,me=stats(S.d).total,p=fightP(me,kingP(),3);
+  const a=await ask(seatName(),`いまの王者:<b>${k.npc?'番人 ':''}${k.name}</b>${k.npc?'':`(${k.owner}さん)`}<br>防衛 ${k.def}回<small>(守るたびに3%ずつ疲れる)</small><br>勝ち目:<b>${wari(p)}</b>(${Math.round(p*100)}%)`,[{t:'挑む<small>札1枚</small>',c:'pri'},'やめておく'],'dark');
+  if(a===1)return;S.today.cards--;S.seat.tried++;const r=await battle({title:seatName(),foe:`王者 ${k.name}(防衛${k.def}回)`,p});
+  if(r.win){S.seat.mine=true;S.log.seat.w++;S.shards+=20;S.today.event=true;await tell('座についた',`<b>${S.d.name}</b>が、${seatName()}の王者になった。<br>名前が、みんなの画面に出る。<br>今夜、どれだけ守れるかは眠るときに分かる。<br>星片 +20`,'やった','dark')}
+  else{S.log.seat.l++;k.def++}save()}
+async function seatNight(){if(!S.seat||!S.seat.mine)return;const me=stats(S.d).total;let n=0;for(let i=0;i<RI(2,8);i++){if(Math.random()<fightP(me*(1-.03*n),me*R(.7,1.3),3))n++;else break}
+  S.seat.myDef=n;const top=n>S.seat.rival&&S.d.crowns<3;let body=`${S.d.name}は、挑戦を <b>${n}回</b> 退けた。<br>今日いちばん守った竜は ${Math.max(n,S.seat.rival)}回。`;
+  if(top){S.d.crowns++;S.shards+=50;S.hall.push({name:S.d.name,def:n,gen:S.gen,day:S.day});body+=`<br><b>「今夜の王者」として殿堂に刻まれた。</b>星片 +50`;if(S.d.crowns===3){S.d.titles.push('三冠');body+='<br><b>称号「三冠」</b>'}}
+  else body+='<br>今夜の王者には、あと少し。';S.shards+=n*5;body+=`<br>防衛のごほうび 星片 +${n*5}`;if(top&&!T)fx(3);await tell('21時 今夜の王者',body,'つぎへ','dark')}
+
+/* ---------- 延長戦 ---------- */
+const TR0=520;
+const trialE=n=>TR0*Math.pow(1.05,Math.min(n-1,2))*Math.pow(1.10,Math.max(0,n-3));
+const trialP=n=>1/(1+Math.pow(trialE(n)/stats(S.d).total,6.5));
+async function trial(){if(S.today.cards<1||S.today.trialWon||S.today.trial>=2)return;const d=S.d,n=S.day-14,p=trialP(n);
+  const a=await ask(`今日の試練 ${n}日目`,`越えれば、現役がもう1日のびる。<br>勝ち目:<b>${wari(p)}</b>(${Math.round(p*100)}%)<br><div class="hint">挑戦は1日2回まで(のこり${2-S.today.trial}回)。負けたまま夜が明けると引退。</div>`,[{t:'挑む<small>札1枚</small>',c:'pri'},'あとで'],'dark');
+  if(a===1)return;S.today.cards--;S.today.trial++;const r=await battle({title:`試練 ${n}日目`,foe:`試練の影(強さ ${Math.round(trialE(n))})`,p});
+  if(!r.win){if(S.today.trial>=2)await tell('試練','2回とも届かなかった。<br>今夜、引退式になる。眠るまでは、ふだんどおり過ごせる。','わかった','dark');save();return}
+  S.today.trialWon=true;d.ext=n;S.shards+=20;let rw='星片 +20';
+  if(n===2){const g=makeGear(Math.max(4,S.deep),2);g.name='延長の'+SLOT_N[g.slot];S.parcels.push({floor:Math.max(4,S.deep),grade:2});rw+='<br><b>延長戦だけの包み(星)</b>'}
+  if(n===4){d.marks.push('古竜の星紋');rw+='<br><b>「古竜の星紋」</b>(子に受け継がれる。運が上がる)'}
+  await tell('試練を越えた',`${d.name}は、${n}日目の試練を越えた。<br>${rw}`,'つぎへ','dark');
+  if(n===6)await formChange(6);
+  if(n>=14){await tell('月がひとめぐり','延長は14日まで。勝ったまま、花道へ。','花道へ','dark');return retire('hana')}
+  const np=1/(1+Math.pow(trialE(n+1)/stats(d).total,6.5));
+  const b=await ask('花道か、もう1日か',`<b>花道を飾る</b>:勝ったまま引退。形見を2つ渡せて、称号「不敗の${n}日」。<br><b>もう1日</b>:明日の試練の勝ち目は ${wari(np)}(${Math.round(np*100)}%)。負けて終わると、形見は1つ。${n<6?`<br><div class="hint">ごほうび:2日目=星の包み/4日目=古竜の星紋/6日目=6つ目の姿「古竜」</div>`:''}`,
+    [{t:'もう1日',c:'pri'},{t:'花道を飾る',c:'red'}],'dark');
+  if(b===1)return retire('hana');save()}
+
+/* ---------- 引退式・星結び ---------- */
+async function retire(kind){const d=S.d,days=S.day;if(kind==='hana')d.titles.push(`不敗の${d.ext}日`);
+  if(!T){const s=ov(`<h3>引退式</h3><div class="dots" id="rd"></div><div class="gal" id="rg"></div><div class="body" id="rt"></div><div id="gate">門を右へなぞって開ける ▶</div>`,'dark');
+    for(let i=1;i<=days;i++){const e=document.createElement('i');e.className=i>14?'ex on':'on';$('#rd').appendChild(e);snd.note(i%8);await wait(140)}
+    [{stage:0},...d.forms].forEach(f=>{const cv=document.createElement('canvas');portrait(cv,{...d,main:f.main||d.forms[0]&&d.forms[0].main||d.main},f.stage);$('#rg').appendChild(cv)});await wait(500);
+    $('#rt').innerHTML=`<b>${d.name}</b>(${formName(d)})<br>現役 ${days}日・変化 ${d.forms.length}回・最深 地下${S.deep}階<br>`+({norm:'14日間、おつかれさま。',hana:`不敗の${d.ext}日。勝って、花道を飾る。`,lost:'最後まで、戦い抜いた。'}[kind]);
+    await new Promise(r=>{const gt=$('#gate');let x0=null;gt.onpointerdown=e=>{x0=e.clientX;try{gt.setPointerCapture(e.pointerId)}catch(x){}};gt.onpointermove=e=>{if(x0==null)return;const dx=Math.max(0,e.clientX-x0);gt.style.transform=`translateX(${dx}px)`;if(dx>90){x0=null;snd.low();r()}};gt.onpointerup=()=>{x0=null;gt.style.transform=''}});
+    scene.closed=0;await wait(800);ovClose();await tell('放牧地へ',`${d.name}は、門の向こうで一度だけ振り向いた。<br><b>丘は、ずっとここにある。</b>`,'うん','dark')}
+  // 形見
+  const heir=[],worn=Object.values(d.gear).filter(Boolean),nh=kind==='hana'?2:1;
+  for(let i=0;i<nh&&worn.length;i++){const a=await ask(`形見をえらぶ(${i+1}/${nh})`,'次の卵に渡す星具。先代の名前が刻まれ、少し強くなる。',worn.map(g=>({t:`<span>${gearText(g)}</span>`})),'dark');const g=worn.splice(a,1)[0];g.heir=Math.min(5,(g.heir||0)+1);g.from=d.name;heir.push(g)}
+  worn.forEach(g=>{if(S.bag.length<12)S.bag.push(g);else S.shards+=gearPrice(g)});
+  S.line.push({id:d.id,name:d.name,core:d.core,main:d.main,sub:d.sub,stage:d.stage,edge:d.edge,rare:d.rare,days,gen:S.gen,titles:d.titles.slice(),deep:S.deep,crowns:d.crowns,marks:d.marks.slice(),kind});
+  S.log.gens.push({gen:S.gen,days,stage:d.stage,ext:d.ext,kind,deep:S.deep,tame:d.tame});
+  // 星結び
+  const cands=[{name:'野の竜 '+pick(NAMES),core:newCore(),cost:0,note:'通りすがりの竜'},{name:'種竜 '+pick(NAMES),core:newCore(),cost:30,note:`${pick(OWNERS)}さんの竜(用意した相手)`,mark:'旅の星紋'}];
+  S.line.slice(0,-1).slice(-2).forEach(l=>cands.push({name:l.name,core:l.core,cost:0,note:`${l.gen}世代目の竜(自分の血筋)`}));
+  const a=await ask('星結び',`${d.name}の相手をえらぶ。<br>色・印・目・ツノは、どちらかの親から受け継ぐ。`,cands.map(c=>({t:`${c.name}<small>${c.note}・${MARK_N[c.core.mark]}の印・${HORN_N[c.core.horn]}・${EYE_N[c.core.eye]}${c.cost?`・星片${c.cost}`:''}${c.mark?'・星紋つき':''}</small>`,dis:S.shards<c.cost})),'dark');
+  const pa=cands[a];S.shards-=pa.cost;const mix=k=>Math.random()<.1?newCore()[k]:(Math.random()<.5?d.core[k]:pa.core[k]);
+  const core={seed:RI(1,99999),hue:clamp(Math.round((d.core.hue+pa.core.hue)/2+R(-5,5)),-15,15),eye:mix('eye'),mark:mix('mark'),horn:mix('horn')};
+  const marks=d.marks.slice();if(pa.mark&&!marks.includes(pa.mark))marks.push(pa.mark);
+  S.egg={core,marks,pmain:d.main,carry:Math.min(150,Math.round(totalS(d)/20)+d.ext*10),parent:d.name,partner:pa.name};S.heir=heir;
+  S.gen++;S.day=1;S.slot=0;S.deep=0;S.d=null;S.phase='egg';S.today=newToday();S.seat=null;S.checked=-1;S.plots.forEach(p=>{p.s=0;p.w=false});save();
+  if(!T)await tell('卵が転がりこんだ',`${d.name}と${pa.name}の卵。<br>殻に、受け継いだ印が浮かんでいる。`,'卵を見る','dark');await route()}
+
+/* ---------- 孵化 ---------- */
+async function hatch(){const first=S.gen===1;const d=S.d=newDragon(S.egg?S.egg.core:newCore());scene.cracks=0;renderHome();
+  const tapEgg=()=>T?Promise.resolve():new Promise(r=>{scene.onTap=()=>{scene.onTap=null;scene.shake=performance.now()+400;r()}});
+  if(first){say('卵がある。さわってみよう');info('卵をタップ');await tapEgg();snd.note(3);vib(10);
+    await tell('星守の丘','この卵から、竜が1匹生まれます。<br>卵のそばで何をして過ごしたかが、殻の色と、最初の姿になります。<br><b>畑・釣り・虫取り</b>を1回ずつやってみましょう。','やってみる');
+    S.hands=9;await farm(true);await fish(true);await bug(true);
+    const a=await ask('もうひとつだけ','卵のそばで、もう少し過ごすなら?',['畑で土をさわる','水辺で釣りをする','森で虫を追う']);d.S[AX[a]]+=30;S.mats[AX[a]]+=1}
+  else{d.S[S.egg.pmain]+=S.egg.carry;d.marks=S.egg.marks.slice();S.heir.forEach(g=>d.gear[g.slot]=g);S.heir=[];
+    await tell('新しい卵',`${S.egg.parent}と${S.egg.partner}の子。<br>先代の暮らしが、最初から少し積もっている(${LIN[S.egg.pmain].n} +${S.egg.carry})。${d.marks.length?`<br>星紋:${d.marks.join('・')}`:''}`,'卵を見る')}
+  say('');info('<b>卵を3回タップ</b>して、ヒビを入れる');
+  for(let i=1;i<=3;i++){await tapEgg();scene.cracks=i;snd.note(i*2);vib(10*i);if(!T)sparks($('#stage'),3*i)}
+  info('<b>卵を長押しして、離す</b>');
+  await new Promise(r=>{if(T)return r();let t0=0;scene.onHold=dn=>{if(dn){t0=performance.now();scene.shake=t0+3000;vib(15)}else{if(t0&&performance.now()-t0>=800){scene.onHold=null;scene.shake=0;r()}else{scene.shake=0;info('<b>もう少し長く押してから、離す</b>')}t0=0}}});
+  d.egg=false;setLineage(d);d.forms=[];fx(3);scene.hop=performance.now()+900;
+  await wait(900);
+  const nm=T?pick(NAMES):await new Promise(r=>{const sug=pick(NAMES);const s=ov(`<h3>生まれた!</h3><div class="body">${LIN[d.main].n}の色をした、${EYE_N[d.core.eye]}の子。<br>印は${MARK_N[d.core.mark]}。名前をつけよう(8文字まで)。</div><input class="name" id="nm" maxlength="8" value="${sug}"><div class="btns"><button class="btn pri" id="nb">この名前にする</button></div>`);
+    $('#nb').onclick=()=>{const v=($('#nm').value||'').trim().slice(0,8)||sug;ovClose();r(v.replace(/[<>&"]/g,''))}});
+  d.name=nm;d.born=Date.now();S.egg=null;S.phase='day';S.day=1;S.slot=0;S.hands=6;S.today=newToday();S.checked=-1;save();
+  if(first)await tell(`${nm}との14日`,`竜の現役は14日。そのあと引退して、血は次の卵へ続きます。<br>1日は <b>朝・昼・夜</b> の3コマ。朝と昼は手数6ぶん好きに過ごし、夜は願いと星渡り。<br><b>まず、${nm}の背中を左右になでてみよう。</b>`,'はじめる')}
+
+/* ---------- 1日の進行 ---------- */
+async function checks(){const key=S.gen*1000+S.day*3+S.slot;if(S.checked===key)return;const firstOfDay=S.slot===0;S.checked=key;const d=S.d;
+  S.plots.forEach(p=>{if(p.s===1)p.s=2});
+  if(firstOfDay){S.peddler=[makeGear(Math.max(2,S.deep),0),makeGear(Math.max(2,S.deep),1)];seatInit();
+    if(S.today.event===false&&S.cheerIn){await tell('朝のしらせ',`昨日のできごとを、<b>${S.cheerIn}人</b>が祝ってくれた。`,'うれしい');S.cheerIn=0}}
+  while(d.stage<2&&totalS(d)>=NEED[d.stage+1]){await tell('変化のきざし',`${d.name}の体が、光りはじめた。`,'見守る','dark');await formChange(d.stage+1)}
+  const once=async(k,t,b)=>{if(S.seen[k])return;S.seen[k]=1;await tell(t,b,'わかった')};
+  if(d.stage>=1&&S.slot===2)await once('run','星渡りが開いた','夜の<b>札</b>を使って、星渡りに降りられる。<br>道ごとの成功率は、昼の暮らしで決まる(土=力、水=守り、森=速さ)。<br>拾った<b>包み</b>は、帰ってから開ける。');
+  if(d.stage>=2&&S.slot===2&&S.day<=13)await once('wish','願いの夜','3回目からの変化は、夜の<b>願い</b>で決まる(くじ)。<br>その日の手数と、なでた回数が多いほど当たりやすい。外れるほど次は重くなる。<br>5回目に届くのは、ふつう半分くらい。');
+  if(seatOpen()&&S.slot===2)await once('seat',seatName()+'が開いた','いまの王者に、札1枚で挑める。勝てば自分の竜が王者。<br>守った回数が連勝の記録になり、その日いちばん守った竜が「今夜の王者」。<br><small>試作版では、相手は用意した竜です。</small>');
+  if(S.day===5&&S.slot===1)await once('ped','流れの行商','昼に、行商が星具と素材を売りに来るようになった。');
+  if(S.day>=15&&S.slot===0&&S.day===15)await once('ext','延長戦','ここからは<b>延長戦</b>。毎晩「今日の試練」を越えるたびに、現役が1日のびる。<br>越えた夜に「花道を飾る/もう1日」をえらぶ。試練は日ごとに重くなる。<br>暮らしで育てた強さが、そのまま試練の勝ち目になる。');
+  save()}
+function advance(){if(S.slot<2){S.slot++;S.hands=S.slot===2?0:6;if(S.slot===2)S.today.cards=3}save()}
+async function sleep(){const d=S.d;
+  if(S.day>=15&&!S.today.trialWon){if(S.today.trial===0){const a=await ask('今日の試練','試練に挑まないまま眠ると、ここで引退になります。',['もどる',{t:'引退式へ',c:'red'}]);if(a===0)return renderHome()}
+    await seatNight();return retire('lost')}
+  await seatNight();
+  if(S.day===14){const p=trialP(1);const a=await ask('14日目の夜',`${d.name}の現役は、今日でひと区切り。<br><b>延長戦</b>:明日から、試練を越えるたびにもう1日。最初の試練の勝ち目は ${wari(p)}。<br><b>引退</b>:このまま引退式へ。形見を1つ渡せる。`,[{t:'延長戦へ',c:'pri'},'引退式へ'],'dark');if(a===1)return retire('norm')}
+  S.log.days++;S.log.dayMs.push(Math.round(S.today.ms/1000));if(S.today.event)S.cheerIn=RI(3,15);
+  S.day++;S.slot=0;S.hands=6;S.today=newToday();save();await checks();renderHome();say(pick(['おはよう','あさだ。畑を見にいこう',`${d.name}が、のびをしている`]))}
+async function autoPlay(){const a=await ask('おまかせで過ごす',`のこりの手数${S.hands}を、まとめて使います(テスト用の早送り)。`,['畑を中心に','水辺を中心に','森を中心に','まんべんなく','やめる']);if(a===4)return;
+  const d=S.d;let h=S.hands;S.log.games.auto++;while(h>0){const ax=a<3?(Math.random()<.75?AX[a]:pick(AX)):pick(AX);d.S[ax]+=10;if(Math.random()<.5)S.mats[ax]++;h--;S.today.hands++}S.hands=0;S.shards+=6;
+  if(!S.today.fed[S.slot]){S.today.fed[S.slot]=true;let n=0;AX.forEach(x=>{if(S.mats[x]>0&&n<3){S.mats[x]--;d.S[x]+=20;n++}});d.bond+=n?3:1}save()}
+async function peddler(){const items=S.peddler.map((g,i)=>({g,price:gearPrice(g)*2,i}));
+  const a=await ask('流れの行商',`星片 ${S.shards}<br>${items.map(it=>`<div class="gear g${it.g.grade}">${gearText(it.g)}</div>`).join('')}`,
+    [...items.map(it=>({t:`${it.g.name}を買う<small>星片${it.price}</small>`,dis:S.shards<it.price||S.today.ped[it.i]})),{t:'素材の詰め合わせ<small>星片12(土・水・森を1つずつ)</small>',dis:S.shards<12||S.today.ped[2]},'やめる']);
+  if(a<2){S.shards-=items[a].price;S.today.ped[a]=true;await compareCard(items[a].g)}else if(a===2){S.shards-=12;S.today.ped[2]=true;AX.forEach(x=>S.mats[x]++)}save()}
+
+/* ---------- 画面 ---------- */
+function barRow(n,v,max,col){return `<div class="row"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${clamp(v/max*100,2,100)}%;background:${col}"></i></div>`}
+async function viewDragon(){const d=S.d,st=stats(d),mx=Math.max(st.pow,st.def,st.spd,st.luk,1),sm=Math.max(d.S.earth,d.S.water,d.S.forest,1);
+  const gl=['horn','neck','tail'].map(k=>d.gear[k]?`<div class="gear g${d.gear[k].grade}">${gearText(d.gear[k])}</div>`:`<div class="gear">${SLOT_N[k]}:なし</div>`).join('');
+  const a=await ask(`${d.name}<small>${formName(d)}・変化${d.forms.length}回${d.rare?'・金の印':''}</small>`,
+    `<div class="hint">芯:${MARK_N[d.core.mark]}の印・${HORN_N[d.core.horn]}・${EYE_N[d.core.eye]}${d.marks.length?'<br>星紋:'+d.marks.join('・'):''}${d.titles.length?'<br>称号:'+d.titles.join('・'):''}</div>
+    <b>暮らしの積み重ね</b>${AX.map(a=>barRow(LIN[a].n+'('+LIN[a].place+')',d.S[a],sm,hsl(LIN[a].h,LIN[a].s,LIN[a].l))).join('')}
+    <b>強さ</b> 合計 ${Math.round(st.total)}${st.capped?'<small>(星具は素の強さの25%まで)</small>':''}${barRow('力(土)',st.pow,mx,'#F2C14E')}${barRow('守り(水と土)',st.def,mx,'#F2C14E')}${barRow('速さ(森)',st.spd,mx,'#F2C14E')}${barRow('運(絆と星紋)',st.luk,mx,'#F2C14E')}
+    <div class="hint">絆 ${d.bond}・ためた夜 ${d.tame}回・釣りの記録 ${S.rec.fish}cm・最深 地下${S.deep}階</div><b>星具</b>${gl}`,[{t:`持ちものを見る<small>${S.bag.length}/12</small>`,dis:!S.bag.length},{t:'家系図',dis:!S.line.length},{t:'とじる',c:'pri'}]);
+  if(a===0)await viewBag();if(a===1)await viewLine()}
+async function viewBag(){while(S.bag.length){const a=await ask('持ちもの',`${S.bag.length}/12`,[...S.bag.map(g=>({t:`<span>${gearText(g)}</span>`})),{t:'とじる',c:'pri'}]);if(a>=S.bag.length)return;const g=S.bag.splice(a,1)[0];await compareCard(g);save();if(T)return}}
+async function viewLine(){if(T)return;const s=ov(`<h3>家系図</h3>${S.line.map((l,i)=>`<div class="gear" style="display:flex;gap:8px;align-items:center"><canvas data-i="${i}" style="width:64px;height:64px;image-rendering:pixelated;flex:none"></canvas><div><b>${l.name}</b>(${l.gen}世代目・${LIN[l.main].n}の${STAGE_N[l.stage]})<br>現役${l.days}日・最深 地下${l.deep}階${l.titles.length?'<br>'+l.titles.join('・'):''}${l.crowns?`<br>今夜の王者 ${l.crowns}回`:''}</div></div>`).join('')}
+    ${S.hall.length?`<h3 style="margin-top:10px">殿堂</h3>${S.hall.map(h=>`<div class="gear">${h.name}:防衛${h.def}回(${h.gen}世代目 ${h.day}日目)</div>`).join('')}`:''}<div class="btns"><button class="btn pri" id="lb">とじる</button></div>`);
+  s.querySelectorAll('canvas').forEach(c=>{const l=S.line[+c.dataset.i];portrait(c,l,l.stage)});await new Promise(r=>$('#lb').onclick=()=>{ovClose();r()})}
+function recordText(){const L=S.log,d=S.d,avg=L.dayMs.length?Math.round(L.dayMs.reduce((a,b)=>a+b,0)/L.dayMs.length):0;
+  return [`ホシノス ${VER} プレイ記録`,`世代${S.gen} ${S.day}日目/遊んだ日数 ${L.days}/1日の平均 ${Math.floor(avg/60)}分${avg%60}秒`,`1日ごとの秒数: ${L.dayMs.join(',')}`,
+    d?`いまの竜: ${d.name} ${formName(d)} 変化${d.forms.length}回(日: ${d.forms.map(f=>f.day).join(',')}) 強さ${Math.round(stats(d).total)} 絆${d.bond}`:'',
+    `願い: 当たり${L.wish.win} 外れ${L.wish.lose} ためる${L.wish.tame}`,`星渡り: ${L.runs}回 最深${S.deep}階/戦い ${L.fights.w}勝${L.fights.l}敗`,`ひと押し: なし${L.push.none} 成功${L.push.hit} ど真ん中${L.push.crit} 2周目${L.push.dbl}`,
+    `座: ${L.seat.w}勝${L.seat.l}敗 殿堂${S.hall.length}`,`遊び: 畑${L.games.farm} 釣り${L.games.fish} 虫${L.games.bug} ごはん${L.games.meal} なでる${L.games.pet} おまかせ${L.games.auto}`,
+    `引退した竜: ${L.gens.map(g=>`${g.gen}代 ${g.days}日 変化${g.stage} 延長${g.ext}(${g.kind})`).join(' / ')||'なし'}`,`お祝い ${S.cheer}回 星片${S.shards}`,'','感想(ここに書いてください):',''].filter(x=>x!=null).join('\n')}
+async function menu(){const a=await ask('メニュー',`${VER}<br><small>これは遊びの流れを確かめる試作版です。竜の絵は仮で、本番はAIが1匹ずつ描きます。対戦の相手・帯の出来事・行商は、用意したものです。データはこの端末の中だけに保存されます。</small>`,
+    ['プレイ記録と感想を送る(コピー)',`音:${S.opt.snd?'あり':'なし'}`,`振動:${S.opt.vib?'あり':'なし'}<small>iPhoneのブラウザは振動に対応していません</small>`,{t:'最初からやり直す',c:'red'},{t:'とじる',c:'pri'}]);
+  if(a===0){const tx=recordText();let ok=false;try{await navigator.clipboard.writeText(tx);ok=true}catch(e){}
+    const s=ov(`<h3>プレイ記録</h3><div class="hint">${ok?'コピーしました。':'下の文を長押しでコピーして、'}感想を書き足して、作った人にLINEなどで送ってください。</div><textarea readonly>${tx}</textarea><div class="btns"><button class="btn pri" id="cb">とじる</button></div>`);await new Promise(r=>$('#cb').onclick=()=>{ovClose();r()})}
+  if(a===1){S.opt.snd=!S.opt.snd;save();return menu()}if(a===2){S.opt.vib=!S.opt.vib;save();return menu()}
+  if(a===3){const b=await ask('最初からやり直す','いまのデータを消して、最初の卵からはじめます。',['やめる',{t:'消してやり直す',c:'red'}]);if(b===1){localStorage.removeItem(SAVE);location.reload()}}}
+let busy=false;
+function act(fn){return async()=>{if(busy)return;busy=true;snd.tap();try{await fn()}catch(e){console.error(e);if(T)throw e}busy=false;if(S.phase==='day')renderHome()}}
+function btn(html,fn,cls='',dis=false){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=html;b.disabled=dis;b.onclick=act(fn);$('#panel').appendChild(b);return b}
+function renderHome(){const d=S.d,P=$('#panel');P.innerHTML='';
+  if(S.phase!=='day'||!d||d.egg){$('#hud').innerHTML=`<div class="num">卵</div><div class="gen">${S.gen}世代目</div><div class="right">ホシノス ${VER}</div>`;$('#slots').innerHTML='';$('#ticker').innerHTML='';$('#tag').innerHTML='';return}
+  const ext=S.day>14;
+  $('#hud').innerHTML=`<div class="num">${S.day}<small>日目</small></div><div class="gen">${S.gen}世代目${ext?'・延長戦':''}</div><div class="right">星片 <b>${S.shards}</b><br>${ext?`延長 ${S.day-14}日目`:`現役 のこり${14-S.day}日`}</div><button id="gearbtn">☰</button>`;
+  $('#gearbtn').onclick=act(menu);
+  $('#slots').innerHTML=['朝','昼','夜'].map((n,i)=>`<div class="${i===S.slot?'now':i<S.slot?'done':''}">${n}</div>`).join('');
+  $('#tag').innerHTML=`<b>${d.name}</b><br>${formName(d)}`;if(!tickCur)tickNext();
+  if(S.slot<2){info(`手数 のこり<b>${'●'.repeat(clamp(S.hands,0,6))}${'○'.repeat(clamp(6-S.hands,0,6))}</b> 素材 🥕${S.mats.earth} 🐟${S.mats.water} 🌰${S.mats.forest}`);
+    btn(`畑<small>手数1・土が育つ</small>`,()=>farm(),'',S.hands<1&&!S.plots.some(p=>0));
+    btn(`釣り<small>手数2・水が育つ</small>`,()=>fish(),'',S.hands<2);
+    btn(`虫取り<small>手数1・森が育つ</small>`,()=>bug(),'',S.hands<1);
+    btn(`ごはん<small>${S.today.fed[S.slot]?'もう食べた':'素材の系統が育つ'}</small>`,()=>meal(),'',S.today.fed[S.slot]);
+    if(S.slot===1&&S.day>=5)btn(`行商<small>星具と素材</small>`,peddler,'');
+    btn(`${d.name}を見る<small>強さ・星具・家系図</small>`,viewDragon,'');
+    btn(`おまかせ<small>早送り(テスト用)</small>`,autoPlay,'sub',S.hands<1);
+    btn(S.slot===0?'昼へ':'夜へ',async()=>{if(S.hands>0){const a=await ask('手数がのこっている',`のこり${S.hands}。このまま進む?`,['もどる',{t:'進む',c:'pri'}]);if(a===0)return}advance();await checks()},'pri wide')}
+  else{info(`今夜の札 のこり<b>${'■'.repeat(clamp(S.today.cards,0,3))}${'□'.repeat(clamp(3-S.today.cards,0,3))}</b> 包み ${S.parcels.length}`);
+    if(d.stage>=2&&d.stage<5)btn(`願いの夜<small>${S.today.wish?'今夜はもう済んだ':S.day===14?'13日目まで(延長戦でまた開く)':'願う/ためる'}</small>`,wishNight,'red',!canWish());
+    if(ext)btn(`今日の試練<small>${S.today.trialWon?'越えた':`札1枚・のこり${2-S.today.trial}回`}</small>`,trial,'red',S.today.trialWon||S.today.trial>=2||S.today.cards<1);
+    btn(`星渡り<small>${d.stage<1?'1回目の変化のあとで開く':`札1枚・最深 地下${S.deep}階`}</small>`,starRun,'',d.stage<1||S.today.cards<1);
+    if(seatOpen())btn(`${seatName()}<small>${S.seat&&S.seat.mine?'いま、王者':'札1枚・王者に挑む'}</small>`,seatFight,'',S.today.cards<1||(S.seat&&S.seat.mine));
+    if(S.parcels.length)btn(`包みを開ける<small>${S.parcels.length}つ</small>`,openParcels,'');
+    btn(`${d.name}を見る<small>強さ・星具・家系図</small>`,viewDragon,'');
+    btn('眠る<small>次の日へ</small>',sleep,'pri wide')}}
+async function route(){if(S.phase==='title'){renderHome();await tell('ホシノス 試作版',`卵から竜を1匹育てる、14日間のゲームです。<br><br><small>・遊びの流れを確かめるための試作です。竜の絵は仮のものです。<br>・1日ぶんは3〜5分。「眠る」を押すと次の日に進みます(時計は待ちません)。<br>・音が出ます。右上の☰から切れます。<br>・遊び終わったら、☰の「プレイ記録と感想を送る」をお願いします。</small>`,'はじめる');S.phase='egg';save()}
+  if(S.phase==='egg'||!S.d||S.d.egg){S.phase='egg';await hatch()}
+  await checks();renderHome();if(S.day===1&&S.slot===0&&S.today.hands===0)say('背中を、左右になでてみて')}
+
+/* ---------- 起動 ---------- */
+window.onerror=(m,src,l)=>{const e=document.getElementById('testout');if(e)e.textContent+='\nERR '+m+' @'+l};
+window.onunhandledrejection=ev=>{const e=document.getElementById('testout');if(e)e.textContent+='\nREJ '+(ev.reason&&ev.reason.stack||ev.reason)};
+document.addEventListener('pointerdown',()=>{const n=Date.now();if(S&&S.today&&window._lt&&n-window._lt<60000){S.today.ms+=n-window._lt;S.log.ms+=n-window._lt}window._lt=n},true);
+load();bindHill();bindTicker();
+if(location.hash.startsWith('#demo')){const h=location.hash.split('-');NOSAVE=true;S=newState();S.phase='day';const d=S.d=newDragon(newCore());d.egg=false;d.name='ポポ';d.S={earth:300,water:200,forest:150};d.S[h[3]||'earth']+=600;d.stage=+h[1];setLineage(d);d.edge=.4;d.bond=60;
+  for(let i=1;i<=d.stage;i++)d.forms.push({stage:i,day:i*2,main:d.main});S.day=+h[4]||9;S.slot=+h[2];S.hands=S.slot<2?6:0;S.seen={run:1,wish:1,seat:1,ped:1,ext:1};S.checked=S.gen*1000+S.day*3+S.slot;S.deep=5;S.mats={earth:3,water:2,forest:1};seatInit()}
+if(location.hash==='#gallery'){NOSAVE=true;const c=document.createElement('canvas');c.width=7*130;c.height=4*130;c.style.cssText='position:fixed;inset:0;z-index:99;background:#8fb7e8;width:100%';document.body.appendChild(c);const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  ['earth','water','forest','earth'].forEach((ax,r)=>{const d=newDragon(newCore());d.S[ax]=900;d.S[AX[(r+1)%3]]=r===3?600:100;if(r===3){d.edge=1;d.rare=true}for(let st=0;st<7;st++){d.stage=st;setLineage(d);g.drawImage(sprite(d,st,false,false),st*130,r*130,128,128)}})}
+if(!T){requestAnimationFrame(loop);route().then(()=>{const k=location.hash.split('-')[5];if(k&&NOSAVE)({farm,fish,bug,meal,viewDragon,wishNight,starRun,seatFight,trial,menu,battle:()=>battle({title:'地下3階',foe:'岩の番兵 — 土の道',p:.62,canDouble:true})})[k]()})}
+else(async()=>{const out=document.createElement('pre');out.id='testout';document.body.appendChild(out);const rep=[];
+  try{for(let run=0;run<60;run++){S=newState();await route();let guard=0;const mode=run%3;
+      while(S.gen<3&&guard++<4000){if(S.phase!=='day'){await route();continue}renderHome();loop(guard*16);
+        if(S.slot<2){if(mode===0){const d=S.d;let h=S.hands;while(h-->0){d.S[Math.random()<.7?AX[run%3]:pick(AX)]+=10;S.today.hands++}S.hands=0;S.today.pets=3;d.bond+=6}
+          else{const bs=[...document.querySelectorAll('#panel .btn:not(:disabled)')].filter(b=>!/おまかせ|昼へ|夜へ/.test(b.textContent));for(let i=0;i<4&&bs.length;i++){const b=pick(bs);if(!b.disabled){busy=false;await b.onclick()}}}
+          advance();await checks()}
+        else{for(let i=0;i<6;i++){const bs=[...document.querySelectorAll('#panel .btn:not(:disabled)')].filter(b=>!/眠る/.test(b.textContent));if(!bs.length)break;busy=false;await pick(bs).onclick();if(S.phase!=='day')break;renderHome()}
+          if(S.phase==='day'){busy=false;await sleep()}}}
+      rep.push(S.log.gens.map(g=>`${g.days}d/st${g.stage}/ext${g.ext}/${g.kind}/deep${g.deep}`).join(' | ')+` guard${guard}`)}
+    const g1=[];rep.forEach(r=>g1.push(r));out.textContent+='\nDONE\n'+g1.join('\n')+'\n'+recordText()}catch(e){out.textContent+='\nEXC '+(e.stack||e)}
+  document.title='TESTEND'})();
+</script>
+</body>
+</html>
