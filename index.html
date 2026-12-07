@@ -99,7 +99,7 @@ textarea{width:100%;height:180px;background:var(--bg2);color:var(--ink);border:1
 <div id="ov"></div>
 <script>
 'use strict';
-const VER='試作v10-1';
+const VER='試作v10-2';
 const T=location.search.includes('autotest');
 const $=s=>document.querySelector(s);
 const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -369,6 +369,35 @@ function meal(){return new Promise(res=>{const d=S.d,put=[];
       $('#mm').textContent=nm+(fav?' — 好物だ!':'');fx(2,pot);if(fav)scene.hop=performance.now()+900;$('#mh').textContent=put.length?'':'素材がない日は、おかゆ(絆が少し上がる)';$('#mb').textContent='ごちそうさま';$('#mb').classList.add('pri');$('#mb').onclick=()=>{ovClose();res(true)};$('#mc').innerHTML='';save()}};
   pot.onpointerup=()=>la=null})}
 
+
+/* ---------- 話す(試作版は用意した文。本番はAIが返事を作る) ---------- */
+function talkReply(tx){const d=S.d,st=d.stage,t=S.today;
+  if(st===0)return pick(['きゅ?','ぴぃ!','くるる…','きゅう、きゅう']);
+  const top=AX.slice().sort((a,b)=>d.S[b]-d.S[a])[0],K=[
+    [/ごはん|たべ|食べ|おなか|お腹/,()=>t.fed[0]||t.fed[1]?['ごはん、おいしかった','おなか いっぱい']:['おなか すいた','ごはん まだ?']],
+    [/畑|はたけ|やさい|野菜|にんじん/,()=>['つち、あったかい','はたけ すき。また いこう']],
+    [/釣|つり|さかな|魚|水/,()=>S.rec.fish?[`${S.rec.fish}センチの さかな、おぼえてる`,'みず、きらきら してた']:['さかな、みてみたい']],
+    [/虫|むし|森|もり|木の実/,()=>['もりは いいにおい','むし、はやい。でも おいかける']],
+    [/すき|好き|かわいい|大事|だいじ|えらい|すごい/,()=>['…えへへ',`${d.name}も すき`,'もっと いって']],
+    [/名前|なまえ|だれ/,()=>[`${d.name}だよ。いい なまえ`]],
+    [/おはよ|こんにち|こんばん|やあ|ただいま/,()=>[['おはよう','きょうは なにする?','よる。ほし、きれい'][S.slot]]],
+    [/たたか|戦|星渡り|つよ|強|勝|負/,()=>S.deep?[`ちか${S.deep}かいまで いった。もっと いける`,'まけても、また いく']:['つよく なりたい']],
+    [/ねむ|おやすみ|寝/,()=>['ふわぁ…','おやすみ。あしたも きてね']],
+    [/引退|いんたい|さよなら|さみし|寂し|別れ/,()=>S.day>14?['まだ、やれるよ','きょうも こえてみせる']:[`あと ${14-S.day}にち。いっぱい あそぼう`,'おかは、ずっと ここに あるよ']]];
+  let r=null;for(const [re,f] of K)if(re.test(tx)){r=pick(f());break}
+  if(!r)r=pick([`きょうは ${LIN[top].place}に いきたい`,t.hands>=8?'きょう、いっぱい あそんだ':'もっと あそぼう','うん、うん','それ、なあに?',`${MARK_N[d.core.mark]}の しるし、きにいってる`]);
+  if(st===1)r=r.split(/[。、 ]/)[0].slice(0,8)+pick(['!','…','?']);
+  else r+=({earth:'ねぇ',water:'よ',forest:'!'}[d.main]||'');
+  return r}
+function talk(){return new Promise(res=>{if(T)return res();const d=S.d,left=()=>5-(S.today.talk||0);
+  const s=ov(`<h3>${d.name}と話す<small>今日 のこり<span id="tl">${left()}</span>回</small></h3><div class="hint">${d.stage===0?'まだ鳴き声だけ。姿が変わるたびに、言葉を覚えていく。':d.stage===1?'片言を覚えた。':'文で話せるようになった。'}<br>試作版の返事は用意した文です(本番は、その子の暮らしをもとにAIが返事を作ります)。</div>
+    <div id="tlog" style="min-height:120px;max-height:36dvh;overflow:auto"></div><input class="name" id="ti" maxlength="40" placeholder="話しかける(40文字まで)" style="font-size:16px;margin-top:6px"><div class="btns"><button class="btn pri" id="ts">話しかける</button><button class="btn" id="tb">もどる</button></div>`);
+  const add=(who,tx)=>{const e=document.createElement('div');e.className='gear';e.style.borderLeft=who?'5px solid var(--gold)':'5px solid var(--line)';e.textContent=(who?d.name+':':'あなた:')+tx;$('#tlog').appendChild(e);$('#tlog').scrollTop=9999;return e};
+  const send=async()=>{const tx=($('#ti').value||'').trim();if(!tx)return;if(left()<=0){add(1,d.stage?'…ねむい。また あした':'…すぅ');return}
+    $('#ti').value='';add(0,tx);S.today.talk=(S.today.talk||0)+1;S.log.games.talk=(S.log.games.talk||0)+1;if(S.today.talk===1)d.bond+=1;$('#tl').textContent=left();$('#ts').disabled=true;await wait(500);
+    const e=add(1,talkReply(tx));fx(1,e);snd.note(4+RI(0,4));scene.hop=performance.now()+400;$('#ts').disabled=false;save()};
+  $('#ts').onclick=send;$('#ti').onkeydown=e=>{if(e.key==='Enter')send()};$('#tb').onclick=()=>{ovClose();res()}})}
+
 /* ---------- 手の骨格③:長押しして、離す ---------- */
 function holdRelease(el2,ms,onProg){return new Promise(res=>{if(T)return res();let t0=0,raf;
   const tick=()=>{const p=clamp((performance.now()-t0)/ms,0,1);onProg&&onProg(p);if(t0)raf=requestAnimationFrame(tick)};
@@ -585,7 +614,7 @@ function recordText(){const L=S.log,d=S.d,avg=L.dayMs.length?Math.round(L.dayMs.
   return [`ホシノス ${VER} プレイ記録`,`世代${S.gen} ${S.day}日目/遊んだ日数 ${L.days}/1日の平均 ${Math.floor(avg/60)}分${avg%60}秒`,`1日ごとの秒数: ${L.dayMs.join(',')}`,
     d?`いまの竜: ${d.name} ${formName(d)} 変化${d.forms.length}回(日: ${d.forms.map(f=>f.day).join(',')}) 強さ${Math.round(stats(d).total)} 絆${d.bond}`:'',
     `願い: 当たり${L.wish.win} 外れ${L.wish.lose} ためる${L.wish.tame}`,`星渡り: ${L.runs}回 最深${S.deep}階/戦い ${L.fights.w}勝${L.fights.l}敗`,`ひと押し: なし${L.push.none} 成功${L.push.hit} ど真ん中${L.push.crit} 2周目${L.push.dbl}`,
-    `座: ${L.seat.w}勝${L.seat.l}敗 殿堂${S.hall.length}`,`遊び: 畑${L.games.farm} 釣り${L.games.fish} 虫${L.games.bug} ごはん${L.games.meal} なでる${L.games.pet} おまかせ${L.games.auto}`,
+    `座: ${L.seat.w}勝${L.seat.l}敗 殿堂${S.hall.length}`,`遊び: 畑${L.games.farm} 釣り${L.games.fish} 虫${L.games.bug} ごはん${L.games.meal} なでる${L.games.pet} 話す${L.games.talk||0} おまかせ${L.games.auto}`,
     `引退した竜: ${L.gens.map(g=>`${g.gen}代 ${g.days}日 変化${g.stage} 延長${g.ext}(${g.kind})`).join(' / ')||'なし'}`,`お祝い ${S.cheer}回 星片${S.shards}`,'','感想(ここに書いてください):',''].filter(x=>x!=null).join('\n')}
 async function menu(){const a=await ask('メニュー',`${VER}<br><small>これは遊びの流れを確かめる試作版です。竜の絵は仮で、本番はAIが1匹ずつ描きます。対戦の相手・帯の出来事・行商は、用意したものです。データはこの端末の中だけに保存されます。</small>`,
     ['プレイ記録と感想を送る(コピー)',`音:${S.opt.snd?'あり':'なし'}`,`振動:${S.opt.vib?'あり':'なし'}<small>iPhoneのブラウザは振動に対応していません</small>`,{t:'最初からやり直す',c:'red'},{t:'とじる',c:'pri'}]);
@@ -609,6 +638,7 @@ function renderHome(){const d=S.d,P=$('#panel');P.innerHTML='';
     btn(`虫取り<small>手数1・森が育つ</small>`,()=>bug(),'',S.hands<1);
     btn(`ごはん<small>${S.today.fed[S.slot]?'もう食べた':'素材の系統が育つ'}</small>`,()=>meal(),'',S.today.fed[S.slot]);
     if(S.slot===1&&S.day>=5)btn(`行商<small>星具と素材</small>`,peddler,'');
+    btn(`話す<small>今日 のこり${5-(S.today.talk||0)}回</small>`,talk,'');
     btn(`${d.name}を見る<small>強さ・星具・家系図</small>`,viewDragon,'');
     btn(`おまかせ<small>早送り(テスト用)</small>`,autoPlay,'sub',S.hands<1);
     btn(S.slot===0?'昼へ':'夜へ',async()=>{if(S.hands>0){const a=await ask('手数がのこっている',`のこり${S.hands}。このまま進む?`,['もどる',{t:'進む',c:'pri'}]);if(a===0)return}advance();await checks()},'pri wide')}
@@ -618,6 +648,7 @@ function renderHome(){const d=S.d,P=$('#panel');P.innerHTML='';
     btn(`星渡り<small>${d.stage<1?'1回目の変化のあとで開く':`札1枚・最深 地下${S.deep}階`}</small>`,starRun,'',d.stage<1||S.today.cards<1);
     if(seatOpen())btn(`${seatName()}<small>${S.seat&&S.seat.mine?'いま、王者':'札1枚・王者に挑む'}</small>`,seatFight,'',S.today.cards<1||(S.seat&&S.seat.mine));
     if(S.parcels.length)btn(`包みを開ける<small>${S.parcels.length}つ</small>`,openParcels,'');
+    btn(`話す<small>今日 のこり${5-(S.today.talk||0)}回</small>`,talk,'');
     btn(`${d.name}を見る<small>強さ・星具・家系図</small>`,viewDragon,'');
     btn('眠る<small>次の日へ</small>',sleep,'pri wide')}}
 async function route(){if(S.phase==='title'){renderHome();await tell('ホシノス 試作版',`卵から竜を1匹育てる、14日間のゲームです。<br><br><small>・遊びの流れを確かめるための試作です。竜の絵は仮のものです。<br>・1日ぶんは3〜5分。「眠る」を押すと次の日に進みます(時計は待ちません)。<br>・音が出ます。右上の☰から切れます。<br>・遊び終わったら、☰の「プレイ記録と感想を送る」をお願いします。</small>`,'はじめる');S.phase='egg';save()}
@@ -633,7 +664,7 @@ if(location.hash.startsWith('#demo')){const h=location.hash.split('-');NOSAVE=tr
   for(let i=1;i<=d.stage;i++)d.forms.push({stage:i,day:i*2,main:d.main});S.day=+h[4]||9;S.slot=+h[2];S.hands=S.slot<2?6:0;S.seen={run:1,wish:1,seat:1,ped:1,ext:1};S.checked=S.gen*1000+S.day*3+S.slot;S.deep=5;S.mats={earth:3,water:2,forest:1};seatInit()}
 if(location.hash==='#gallery'){NOSAVE=true;const c=document.createElement('canvas');c.width=7*130;c.height=4*130;c.style.cssText='position:fixed;inset:0;z-index:99;background:#8fb7e8;width:100%';document.body.appendChild(c);const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   ['earth','water','forest','earth'].forEach((ax,r)=>{const d=newDragon(newCore());d.S[ax]=900;d.S[AX[(r+1)%3]]=r===3?600:100;if(r===3){d.edge=1;d.rare=true}for(let st=0;st<7;st++){d.stage=st;setLineage(d);g.drawImage(sprite(d,st,false,false),st*130,r*130,128,128)}})}
-if(!T){requestAnimationFrame(loop);route().then(()=>{const k=location.hash.split('-')[5];if(k&&NOSAVE)({farm,fish,bug,meal,viewDragon,wishNight,starRun,seatFight,trial,menu,battle:()=>battle({title:'地下3階',foe:'岩の番兵 — 土の道',p:.62,canDouble:true})})[k]()})}
+if(!T){requestAnimationFrame(loop);route().then(()=>{const k=location.hash.split('-')[5];if(k&&NOSAVE)({farm,fish,bug,meal,viewDragon,wishNight,starRun,seatFight,trial,menu,talk,battle:()=>battle({title:'地下3階',foe:'岩の番兵 — 土の道',p:.62,canDouble:true})})[k]()})}
 else(async()=>{const out=document.createElement('pre');out.id='testout';document.body.appendChild(out);const rep=[];
   try{for(let run=0;run<60;run++){S=newState();await route();let guard=0;const mode=run%3;
       while(S.gen<3&&guard++<4000){if(S.phase!=='day'){await route();continue}renderHome();loop(guard*16);
